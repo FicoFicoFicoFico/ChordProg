@@ -12,8 +12,9 @@
 }
 :root {
   color-scheme: dark;
-  --content-width: 1760px;
-  --page-gutter: max(clamp(16px, 2.5vw, 48px), calc((100% - var(--content-width)) / 2));
+  --content-width: 1440px;
+  --content-padding: clamp(16px, 3vw, 24px);
+  --page-gutter: calc(max(0px, (100% - var(--content-width)) / 2) + var(--content-padding));
   --bg: #333333;
   --surface-light: linear-gradient(145deg, rgb(255 255 255 / 5%), transparent 58%, rgb(0 0 0 / 4%));
   --card-shadow: inset 0 1px 0 rgb(255 255 255 / 4%), 0 3px 8px rgb(0 0 0 / 9%);
@@ -46,7 +47,7 @@ header {
 .brand, .switch, .row, .card-head, #notes, #types { display: flex; align-items: center; }
 .brand { font-size: 24px; font-weight: 650; letter-spacing: -1px; gap: 10px; }
 .brand svg { width: 35px; }
-.header-title { padding-left: 24px; border-left: 1px solid var(--edge); color: var(--muted); }
+
 button, summary { cursor: pointer; }
 button { font: inherit; color: inherit; }
 button:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
@@ -133,7 +134,7 @@ details[open] .finger { display: inline; }
 }
 @media (max-width: 580px) {
   header { gap: 8px; }
-  .header-title { display: none; }
+
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tile strong { font-size: clamp(20px, 5.2vw, 26px); }
   #cards { grid-template-columns: 1fr; }
@@ -229,7 +230,7 @@ body[data-view="scales"] { --accent: var(--yellow); }
 header { background: linear-gradient(180deg, #393939, var(--bg)); border-bottom: 1px solid #555; }
 .brand { font-weight: 750; letter-spacing: -.055em; }
 .brand-name b { color: var(--yellow); }
-.header-title { font-weight: 600; }
+
 .switch { background: #2b2b2b; }
 #picker { padding-top: clamp(32px, 7vh, 85px); }
 .start-panel { display: grid; grid-template-columns: minmax(240px, .75fr) minmax(0, 1.6fr); border: 0; gap: clamp(24px, 5vw, 80px); padding: 0; }
@@ -274,7 +275,7 @@ header { background: linear-gradient(180deg, #393939, var(--bg)); border-bottom:
 @media (max-width: 650px) {
   .picker-intro { align-items: stretch; flex-direction: column; }
   .start-panel form { grid-template-columns: 1fr; }
-  .header-title { display: none; }
+
 }
 
 
@@ -360,13 +361,11 @@ main { width: 100%; margin-block: 0; }
 .scale-type button[aria-pressed="true"], .fret-ranges button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #222; }
 
 .finder-link { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border: 1px solid currentColor; border-radius: 9px; color: var(--accent); text-decoration: none; }
-.finder-page, .finder-entry { --accent: var(--violet); }
-.finder-entry { margin-top: 16px; }
-.finder { max-width: 1076px; margin-inline: auto; padding-inline: clamp(16px, 3vw, 24px); }
+.finder-page { --accent: var(--violet); }
 .finder h1 { margin-top: 18px; }
-.finder-scroll { max-width: 1028px; overflow-x: auto; margin: 18px 0; padding: 18px 12px; border: 1px solid var(--edge); border-top: 3px solid var(--accent); border-radius: 12px; background: var(--surface-light), var(--panel); }
+.finder-scroll { overflow-x: auto; margin: 18px 0; padding: 18px 12px; border: 1px solid var(--edge); border-top: 3px solid var(--accent); border-radius: 12px; background: var(--surface-light), var(--panel); }
 #finder-board .scale-neck { min-width: 0; }
-#finder-board { position: relative; min-width: 790px; max-width: 1000px; margin-inline: auto; container-type: inline-size; }
+#finder-board { position: relative; min-width: 790px; margin-inline: auto; container-type: inline-size; }
 .finder-targets { position: absolute; left: 4.918%; top: 13.5185%; width: 93.677%; height: 82.2222%; display: grid; grid-template-columns: repeat(16,1fr); grid-template-rows: repeat(6,1fr); }
 .finder-targets button { position: relative; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--muted); font: inherit; }
 .finder-targets button[data-fret="0"] { z-index: 1; }
@@ -394,10 +393,10 @@ a.brand { text-decoration: none; color: inherit; }
 .finder-barres > * { display: grid; place-items: center; position: relative; padding: 0; border: 0; border-radius: 6px; background: var(--panel); color: var(--violet); font: inherit; font-weight: 650; }
 .finder-barres button[data-preview="true"]::after { content: ""; pointer-events: none; position: absolute; left: 50%; top: 110%; height: 603%; width: 24%; border-radius: 999px; background: var(--violet); opacity: .7; transform: translateX(-50%); }
 .finder-shift { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.finder-entry, .finder-shift button { font: inherit; font-weight: 700; padding: 6px 14px; min-width: 44px; min-height: 44px; background: var(--panel); color: var(--text); border: 1px solid var(--edge); border-radius: 9px; background-image: var(--surface-light); }
+.finder-shift button { font: inherit; font-weight: 700; padding: 6px 14px; min-width: 44px; min-height: 44px; background: var(--panel); color: var(--text); border: 1px solid var(--edge); border-radius: 9px; background-image: var(--surface-light); }
 .finder-shift button:disabled { opacity: .4; cursor: default; }
 
-.finder-entry:hover, .finder-shift button:hover:enabled { border-color: var(--accent); }
+.finder-shift button:hover:enabled { border-color: var(--accent); }
 
 .spelling-control { margin-top: 8px; }
 #finder-keys { position: relative; min-width: 700px; height: clamp(150px, 16vw, 205px); }
@@ -408,4 +407,56 @@ a.brand { text-decoration: none; color: inherit; }
 #finder-keys button[data-root=true] span { background: var(--yellow); outline: 2px solid var(--yellow); outline-offset: 2px; }
 #finder-keys button:focus-visible { outline-offset: -3px; }
 
-.finder-entry:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+#guitar-settings { margin: 12px var(--page-gutter) 0; align-self: start; max-width: calc(100% - 2 * var(--page-gutter)); }
+#guitar-settings[open] { width: 1180px; }
+.finder-page #guitar-settings {
+  width: calc(100% - 2 * var(--page-gutter));
+  max-width: none;
+  margin-inline: auto;
+}
+#guitar-settings summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 8px 14px; font-weight: 650; }
+#guitar-settings summary::before { content: "▸"; color: var(--accent); }
+#guitar-settings[open] summary::before { content: "▾"; }
+#tuning-summary { color: var(--muted); font-size: 13px; font-weight: 400; }
+#tuning-editor { padding: 4px 14px 14px; display: grid; grid-template-columns: minmax(180px, 24%) minmax(0, 1fr); align-items: start; gap: 14px; }
+.tuning-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+#tuning-editor button { min-height: 36px; border: 1px solid var(--edge); border-radius: 8px; background: var(--surface-light), var(--panel); color: var(--text); font: inherit; font-weight: 650; }
+#tuning-editor .tuning-presets button { padding: 4px 10px; font-size: 14px; }
+#tuning-editor button:hover:enabled { border-color: var(--accent); }
+#tuning-editor [aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+.string-settings { display: grid; grid-template-columns: repeat(auto-fit,minmax(115px,1fr)); gap: 8px; }
+.string-stepper { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px; text-align: center; }
+.string-stepper > span { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+.string-stepper output { min-width: 3ch; font-variant-numeric: tabular-nums; }
+#tuning-editor button:disabled { opacity: .4; }
+@media (max-width: 700px) {
+  #tuning-editor { grid-template-columns: 1fr; }
+}
+
+@media (min-width: 1000px) {
+  body:not(.finder-page) #guitar-settings[open] { width: 1400px; }
+  body:not(.finder-page) #tuning-editor { grid-template-columns: 430px minmax(0, 1fr); }
+  body:not(.finder-page) .tuning-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.tool-nav { display: flex; align-items: center; gap: 16px; }
+.tool-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 4px; color: var(--muted); font-weight: 650; text-decoration: none; }
+.tool-nav a[aria-current="page"] { position: relative; color: var(--text); }
+.tool-nav a[aria-current="page"]::after { content: ""; position: absolute; inset: auto 4px 5px; height: 3px; border-radius: 999px; background: var(--accent); }
+.tool-nav a:hover { color: var(--text); }
+.tool-nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+@media (max-width: 700px) {
+  header { height: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand instrument" "tools tools"; align-items: center; gap: 2px 8px; padding-top: 8px; }
+  header .brand { grid-area: brand; justify-self: start; max-width: 100%; }
+  header .brand-logo { max-width: 100%; object-fit: contain; }
+  header .switch { grid-area: instrument; }
+  .tool-nav { grid-area: tools; }
+}
+
+.finder-intro { --accent: var(--violet); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px 32px; margin-top: 24px; padding: clamp(18px, 3vw, 32px); border: 1px solid var(--edge); border-radius: 14px; background: var(--surface-light), var(--panel); }
+.finder-intro p { margin-top: 4px; max-width: 62ch; color: var(--muted); }
+.finder-intro .finder-link { gap: 8px; font-weight: 650; }
+.finder-intro .finder-link:hover { background: var(--accent); color: #222; }
+.finder-intro .finder-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

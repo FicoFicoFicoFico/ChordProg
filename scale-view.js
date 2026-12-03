@@ -14,17 +14,24 @@ const cMajorShapes = [
   [[15,17], [14,15,17], [14,15,17], [14,16,17], [15,17,18], [15,17]]
 ];
 let positions = [];
+let positionTuning = "";
 let rangeIndex = 0;
 
-function setScalePositions(root) {
+function setScalePositions(notes) {
+  const root = notes[0];
+  const scale = new Set(notes.map(pitchClass));
+  const offset = standardTuning[0] - tuning[0];
+  const parallel = tuning.every((open,i) => (open + offset - standardTuning[i]) % 12 === 0);
   // A natural minor shares the reference shapes with C major.
-  const shift = (pitchClass(root) + (mode === "minor" ? 3 : 0)) % 12;
+  const shift = (pitchClass(root) + (mode === "minor" ? 3 : 0) + offset + 144) % 12;
   positions = [];
   cMajorShapes.forEach((shape, shapeIndex) => {
     const first = Math.min(...shape.flat());
     const span = Math.max(...shape.flat()) - first;
     for (let low = (first + shift) % 12; low + span <= 24; low += 12) {
-      const frets = shape.map(row => row.map(fret => fret - first + low));
+      const frets = parallel ? shape.map(row => row.map(fret => fret - first + low))
+        : tuning.map(open => Array.from({length: span + 1}, (_,i) => low + i)
+            .filter(fret => scale.has((open + fret) % 12)));
       positions.push({ root, first: low, shapeIndex, frets,
         name: `${low ? "Frets " + low : "Open"}–${low + span}` });
     }
@@ -181,10 +188,11 @@ function keyboardScale(notes) {
 function displayScale(resetPosition = false) {
   const notes = scales[mode][Number(selection.elements.root.value)].split(" ");
   const guitar = instrument === "guitar";
-  const rebuild = resetPosition || !positions.length;
+  const rebuild = resetPosition || !positions.length || positionTuning !== tuning.join(",");
   if (rebuild) {
-    setScalePositions(notes[0]);
-    pentatonic = false;
+    positionTuning = tuning.join(",");
+    setScalePositions(notes);
+    if (resetPosition) pentatonic = false;
   }
   const fiveNotes = guitar && pentatonic;
   const degrees = mode === "minor" ? [0,2,3,4,6] : [0,1,2,4,5];
@@ -200,7 +208,7 @@ function displayScale(resetPosition = false) {
   bar.querySelector("strong").textContent = fullFretboard ? "Full fretboard" : position?.name ?? "All positions";
   bar.querySelector(".full-neck").textContent = fullFretboard ? "Show selected range" : "Show full fretboard";
   byId("scale-title").textContent = guitar ? "Guitar fretboard" : "Piano keyboard";
-  byId("scale-range").textContent = guitar ? "Standard tuning · 24 frets" : "Two octaves · Scale marked root to root";
+  byId("scale-range").textContent = guitar ? tuningName() + " · 24 frets" : "Two octaves · Scale marked root to root";
   byId("scale-map").innerHTML = guitar ? fretboardScale(shownNotes, position) : keyboardScale(notes);
   if (position && !fullFretboard) {
     const map = byId("scale-map");

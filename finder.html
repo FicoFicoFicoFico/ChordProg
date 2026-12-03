@@ -14,12 +14,19 @@
     <a class="brand" href="./" aria-label="Chord Prog — choose a key">
       <img class="brand-logo" src="/images/chordprog_logo_horizontal.png" alt="ChordProg Logo">
     </a>
-    <span class="header-title">Chord finder</span>
+    <nav class="tool-nav" aria-label="Songwriting tools">
+      <a href="index.html">Key Explorer</a>
+      <a href="finder.html" aria-current="page">Chord Finder</a>
+    </nav>
     <div class="switch" role="group" aria-label="Finder instrument">
       <button id="finder-guitar" aria-pressed="true">Guitar</button>
       <button id="finder-piano" aria-pressed="false">Piano</button>
     </div>
   </header>
+  <details id="guitar-settings">
+    <summary>Guitar tuning <span id="tuning-summary"></span></summary>
+    <div id="tuning-editor"></div>
+  </details>
   <main class="finder">
     <a class="finder-link" href="./">← Key selection</a>
     <h1>Chord finder</h1>

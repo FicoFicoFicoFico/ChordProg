@@ -78,7 +78,7 @@ function guitarDiagram({frets, fingers}) {
       diagram += `<circle cx="${x}" cy="${y}" r="9" fill="var(--accent)"/>`;
       diagram += label(x, y + 4, fingers[index], 12, "#222222", "finger");
     }
-    diagram += label(x, 148, ["E", "A", "D", "G", "B", "e"][index]);
+    diagram += label(x, 148, stringLabel(index));
   });
   return diagram;
 }
@@ -115,13 +115,17 @@ function voicingCard(title, diagram, caption, hint, open) {
 function renderVoicings(openCards) {
   const guitar = instrument === "guitar";
   const piano = guitar ? [] : pianoVoicings(selected);
-  byId("voicing-count").textContent = guitar ? selected.shapes.length : piano.length;
-  byId("tuning").textContent = guitar ? "Standard tuning · E A D G B E" : "Piano · Keyboard";
+  const shapes = guitar && !tuning.every((pitch,i) => pitch === standardTuning[i])
+    ? searchShapes(pitchClass(selected.notes[0]), selected.notes.map(pitchClass), tuning)
+    : selected.shapes;
+  byId("voicing-count").textContent = guitar ? shapes.length : piano.length;
+  byId("tuning").textContent = guitar ? tuningName() + " · " + tuning.map(stringPitchName).join(" ") : "Piano · Keyboard";
   byId("legend").textContent = guitar
     ? "× Muted string   ·   ○ Open string   ·   Expand a card for fingering"
     : "Expand a card for hand placement and note names.";
   if (guitar) {
-    return selected.shapes.map((voicing, i) => {
+    if (!shapes.length) return "<p>No complete compact fingering found in this tuning.</p>";
+    return shapes.map((voicing, i) => {
       const caption = voicing.frets.map(fret => fret < 0 ? "×" : fret).join(" · ");
       const sounding = voicing.frets.flatMap((fret, s) => fret < 0 ? [] : [pitchName(tuning[s] + fret)]);
       const bass = Math.min(...voicing.frets.flatMap((fret, s) => fret < 0 ? [] : [tuning[s] + fret]));
@@ -197,6 +201,7 @@ for (const id of ["guitar", "piano"]) {
   byId(id).onclick = () => {
     const expanded = Array.from(byId("cards").children, card => card.open);
     instrument = id;
+    byId("guitar-settings").hidden = id !== "guitar";
     render(expanded);
     if (browse === "scales" && !byId("library").hidden) displayScale();
   };
@@ -368,7 +373,6 @@ function showLibrary(open) {
   document.body.dataset.view = open ? browse : "picker";
   byId("picker").hidden = open;
   byId("library").hidden = !open;
-  byId("view-name").textContent = open ? ({ chords: "Chord library", progressions: "Progressions", scales: "Scales" })[browse] : "Key selection";
   byId(open ? "key" : "start-title").focus();
 }
 
@@ -476,8 +480,9 @@ if (globalThis.history) {
   byId("filters").addEventListener("change", () => saveScreen("replaceState", "library"));
 }
 
-const finderLink = document.createElement("a");
-finderLink.href = "finder.html";
-finderLink.className = "finder-link finder-entry";
-finderLink.textContent = "Chord finder →";
-byId("picker").append(finderLink);
+setupTuningEditor(() => {
+  if (instrument === "guitar") {
+    render();
+    if (browse === "scales" && !byId("library").hidden) displayScale();
+  }
+});

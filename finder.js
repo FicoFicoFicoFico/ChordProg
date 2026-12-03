@@ -55,7 +55,12 @@ const clearButton = document.getElementById("finder-clear");
 const lastFret = 15;
 const shiftLeft = document.getElementById("shift-left");
 const shiftRight = document.getElementById("shift-right");
-board.innerHTML = guitarNeck("Standard tuning, open strings through fret 15", undefined, lastFret, "0", 50);
+function drawFinderNeck() {
+  const markup = guitarNeck(tuningName() + " tuning, open strings through fret 15", undefined, lastFret, "0", 50);
+  if (board.firstElementChild) board.firstElementChild.outerHTML = markup;
+  else board.innerHTML = markup;
+}
+drawFinderNeck();
 const controls = document.createElement("div");
 controls.className = "finder-targets";
 board.append(controls);
@@ -216,6 +221,7 @@ spelling.onclick = () => {
 for (const name of ["guitar", "piano"]) {
   document.getElementById("finder-" + name).onclick = () => {
     pianoMode = name === "piano";
+    document.getElementById("guitar-settings").hidden = pianoMode;
     document.getElementById("guitar-input").hidden = pianoMode;
     document.getElementById("piano-input").hidden = !pianoMode;
     document.getElementById("finder-guitar").setAttribute("aria-pressed", String(!pianoMode));
@@ -230,3 +236,5 @@ clearButton.onclick = () => {
   refreshFinder();
 };
 refreshFinder();
+
+setupTuningEditor(() => { drawFinderNeck(); refreshFinder(); });

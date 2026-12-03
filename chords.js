@@ -163,7 +163,7 @@ function guitarShapes(root, quality) {
   ];
   const bySound = new Map();
   for (const candidate of candidates.filter(Boolean)) {
-    const pitches = candidate.frets.flatMap((fret, i) => fret < 0 ? [] : [tuning[i] + fret]);
+    const pitches = candidate.frets.flatMap((fret, i) => fret < 0 ? [] : [standardTuning[i] + fret]);
     const sound = pitches.sort((a, b) => a - b).join(",");
     if (!bySound.has(sound)) bySound.set(sound, candidate);
   }
@@ -189,13 +189,17 @@ const catalog = [
 const shapeCache = new Map();
 function extendedShapes(root, suffix, tones) {
   if (root === 0 && suffix === "maj7") return cMajorSeventh.shapes;
-  const key = root + suffix;
+  return searchShapes(root, tones, standardTuning);
+}
+
+function searchShapes(root, tones, strings) {
+  const key = [strings.join(","), root, tones.join(",")].join("|");
   if (shapeCache.has(key)) return shapeCache.get(key);
   const candidates = [];
   for (let position = 1; position <= 12; position++) {
     const low = position === 1 ? 0 : position;
     const high = position + 3;
-    const choices = tuning.map(open => {
+    const choices = strings.map(open => {
       const frets = [];
       for (let fret = low; fret <= high; fret++) {
         if (tones.includes((open + fret) % 12)) frets.push(fret);
@@ -203,7 +207,7 @@ function extendedShapes(root, suffix, tones) {
       return frets;
     });
     function extend(start, frets) {
-      const played = frets.map((f, i) => tuning[start + i] + f);
+      const played = frets.map((f, i) => strings[start + i] + f);
       const stopped = frets.map((f, i) => ({ f, i })).filter(item => item.f > 0);
       if (stopped.length > 4) return;
       if (new Set(played.map(n => n % 12)).size === tones.length) {
@@ -259,7 +263,40 @@ function makeChords(root, mode) {
   });
 }
 cMajorSeventh.notes = ["C", "E", "G", "B"];
-const tuning = [40, 45, 50, 55, 59, 64];
+const standardTuning = [40, 45, 50, 55, 59, 64];
+const guitarPresets = {
+  "E Standard": standardTuning,
+  "Drop D": [38,45,50,55,59,64],
+  "E♭ Standard": [39,44,49,54,58,63],
+  "D Standard": [38,43,48,53,57,62],
+  "Drop C": [36,43,48,53,57,62],
+  "DADGAD": [38,45,50,55,57,62],
+  "Open G": [38,43,50,55,59,62],
+  "Open D": [38,45,50,54,57,62]
+};
+const tuningStorageKey = "chord-prog.guitar-tuning.v1";
+const tuningNoteNames = ["C","C♯","D","E♭","E","F","F♯","G","A♭","A","B♭","B"];
+function validTuning(value) {
+  return Array.isArray(value) && value.length === 6 &&
+    value.every(pitch => Number.isInteger(pitch) && pitch >= 0 && pitch <= 127);
+}
+function storedTuning() {
+  try {
+    const saved = JSON.parse(globalThis.localStorage?.getItem(tuningStorageKey) ?? "null");
+    return validTuning(saved) ? saved : standardTuning;
+  } catch { return standardTuning; }
+}
+const tuning = [...storedTuning()];
+function tuningName(pitches = tuning) {
+  return Object.keys(guitarPresets).find(name => guitarPresets[name].every((n,i) => n === pitches[i])) ?? "Custom";
+}
+function stringPitchName(midi) {
+  return tuningNoteNames[midi % 12] + (Math.floor(midi / 12) - 1);
+}
+function stringLabel(index) {
+  return tuningNoteNames[tuning[index] % 12];
+}
+
 
 // Pitches are sorted from the bass upwards. Each voicing stores the actual
 // notes played by each hand so the diagram and its expanded card agree.
@@ -313,9 +350,78 @@ function guitarNeck(description, drawString = () => "", lastFret = 24, openLabel
     parts.push(`<circle class="fret-inlay" cx="${x(fret)}" cy="${inlayY}" r="4" fill="#898989" aria-hidden="true" pointer-events="none"/>`);
   }
   rows.forEach((open, string) => {
-    parts.push(label(18, y(string) + 4, ["e","B","G","D","A","E"][string], 14));
+    parts.push(label(18, y(string) + 4, stringLabel(5 - string), 14));
     parts.push(line(nut, y(string), x(lastFret) + fretWidth / 2, y(string), 1 + string * 0.3));
     parts.push(drawString(open, string));
   });
   return `<svg class="scale-neck" viewBox="0 0 ${104 + lastFret * fretWidth} 270" role="img" aria-label="${description}">${parts.join("")}</svg>`;
+}
+
+// Both pages use the same stored six pitches, in physical string order.
+function setupTuningEditor(onChange) {
+  const panel = document.getElementById("guitar-settings");
+  const editor = document.getElementById("tuning-editor");
+  const summary = document.getElementById("tuning-summary");
+  function updateSummary() {
+    summary.textContent = tuningName() + " · " + tuning.map(stringPitchName).join(" ");
+  }
+  let refreshControls;
+  function setTuning(pitches, save) {
+    if (!validTuning(pitches) || pitches.every((pitch,i) => pitch === tuning[i])) return;
+    tuning.splice(0, 6, ...pitches);
+    if (save) {
+      try { globalThis.localStorage?.setItem(tuningStorageKey, JSON.stringify(tuning)); } catch {}
+    }
+    updateSummary();
+    refreshControls?.();
+    onChange();
+  }
+  function buildEditor() {
+    editor.innerHTML = '<div class="tuning-presets" role="group" aria-label="Tuning presets"></div><div class="string-settings" role="group" aria-label="Individual strings"></div>';
+    const presets = editor.querySelector(".tuning-presets");
+    const rows = editor.querySelector(".string-settings");
+    for (const [name, notes] of Object.entries(guitarPresets)) {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.textContent = name;
+      card.onclick = () => setTuning(notes, true);
+      presets.append(card);
+    }
+    const steppers = tuning.map((_, index) => {
+      const field = document.createElement("div");
+      field.className = "string-stepper";
+      const string = "String " + (6 - index);
+      field.innerHTML = `<span>${string}</span><button type="button" class="lower" aria-label="Lower string ${6-index} one semitone">−</button><output aria-label="${string} pitch" aria-live="polite"></output><button type="button" class="raise" aria-label="Raise string ${6-index} one semitone">+</button>`;
+      rows.append(field);
+      const lower = field.querySelector(".lower");
+      const raise = field.querySelector(".raise");
+      function step(delta) {
+        const pitches = [...tuning];
+        pitches[index] += delta;
+        setTuning(pitches, true);
+      }
+      lower.onclick = () => step(-1);
+      raise.onclick = () => step(1);
+      return {lower, raise, output: field.querySelector("output")};
+    });
+    refreshControls = () => {
+      const name = tuningName();
+      for (const card of presets.children) card.setAttribute("aria-pressed", String(card.textContent === name));
+      steppers.forEach(({lower, raise, output}, index) => {
+        output.textContent = stringPitchName(tuning[index]);
+        lower.disabled = tuning[index] === 0;
+        raise.disabled = tuning[index] === 127;
+      });
+    };
+    refreshControls();
+  }
+  panel.ontoggle = () => { if (panel.open && !refreshControls) buildEditor(); };
+  updateSummary();
+  function sync() {
+    setTuning(storedTuning(), false);
+  }
+  globalThis.addEventListener?.("storage", event => {
+    if (event.key === tuningStorageKey || event.key === null) sync();
+  });
+  globalThis.addEventListener?.("pageshow", event => { if (event.persisted) sync(); });
 }

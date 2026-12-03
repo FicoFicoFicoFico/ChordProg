@@ -16,12 +16,19 @@
     <button class="brand" id="home" type="button" aria-label="Chord Prog — choose a key">
       <img class="brand-logo" src="/images/chordprog_logo_horizontal.png" alt="ChordProg Logo">
     </button>
-    <span class="header-title" id="view-name">Key selection</span>
+    <nav class="tool-nav" aria-label="Songwriting tools">
+      <a href="index.html" aria-current="page">Key Explorer</a>
+      <a href="finder.html">Chord Finder</a>
+    </nav>
     <div class="switch" role="group" aria-label="Instrument">
       <button id="guitar" aria-pressed="true">Guitar</button>
       <button id="piano" aria-pressed="false">Piano</button>
     </div>
   </header>
+  <details id="guitar-settings">
+    <summary>Guitar tuning <span id="tuning-summary"></span></summary>
+    <div id="tuning-editor"></div>
+  </details>
   <main id="picker">
     <section class="start-panel" aria-labelledby="start-title">
       <div class="picker-intro">
@@ -62,6 +69,13 @@
           <button id="enter" type="submit">Open chord library</button>
         </footer>
       </form>
+    </section>
+    <section class="finder-intro" aria-labelledby="finder-intro-title">
+      <div>
+        <h2 id="finder-intro-title">Chord Finder</h2>
+        <p>Have a chord under your fingers? Pick the frets you’re playing on guitar or the keys you’re holding on piano to see its possible names.</p>
+      </div>
+      <a class="finder-link" href="finder.html">Open Chord Finder <span aria-hidden="true">→</span></a>
     </section>
   </main>
   <main id="library" hidden>
