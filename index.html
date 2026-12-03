@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Chord Prog · Songwriting workspace</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="chords.js"></script>
+  <script defer src="progressions.js"></script>
+  <script defer src="scale-view.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <button class="brand" id="home" type="button" aria-label="Chord Prog — choose a key">
+      <img class="brand-logo" src="/images/chordprog_logo_horizontal.png" alt="ChordProg Logo">
+    </button>
+    <span class="header-title" id="view-name">Key selection</span>
+    <div class="switch" role="group" aria-label="Instrument">
+      <button id="guitar" aria-pressed="true">Guitar</button>
+      <button id="piano" aria-pressed="false">Piano</button>
+    </div>
+  </header>
+  <main id="picker">
+    <section class="start-panel" aria-labelledby="start-title">
+      <div class="picker-intro">
+        <h1 id="start-title" tabindex="-1">Choose your key</h1>
+        <div class="key-preview"><strong id="preview-key">C major</strong><p id="preview-notes">C · D · E · F · G · A · B</p></div>
+      </div>
+      <form id="selection">
+        <fieldset><legend>Root note</legend>
+          <div class="choices root">
+            <label><input type="radio" name="root" value="0" checked><span>C</span></label>
+            <label><input type="radio" name="root" value="1"><span>C♯ / D♭</span></label>
+            <label><input type="radio" name="root" value="2"><span>D</span></label>
+            <label><input type="radio" name="root" value="3"><span>D♯ / E♭</span></label>
+            <label><input type="radio" name="root" value="4"><span>E</span></label>
+            <label><input type="radio" name="root" value="5"><span>F</span></label>
+            <label><input type="radio" name="root" value="6"><span>F♯ / G♭</span></label>
+            <label><input type="radio" name="root" value="7"><span>G</span></label>
+            <label><input type="radio" name="root" value="8"><span>G♯ / A♭</span></label>
+            <label><input type="radio" name="root" value="9"><span>A</span></label>
+            <label><input type="radio" name="root" value="10"><span>A♯ / B♭</span></label>
+            <label><input type="radio" name="root" value="11"><span>B</span></label>
+          </div>
+        </fieldset>
+        <fieldset><legend>Mode</legend>
+          <div class="choices mode">
+            <label><input type="radio" name="mode" value="major" checked><span>Major</span></label>
+            <label><input type="radio" name="mode" value="minor"><span>Minor</span></label>
+          </div>
+        </fieldset>
+        <fieldset><legend>Browse</legend>
+          <div class="choices browse">
+            <label><input type="radio" name="browse" value="chords" checked><span>Chords</span></label>
+            <label><input type="radio" name="browse" value="progressions"><span>Progressions</span></label>
+            <label><input type="radio" name="browse" value="scales"><span>Scales</span></label>
+          </div>
+        </fieldset>
+        <footer>
+          <p id="availability" role="status">C major chords are ready to explore.</p>
+          <button id="enter" type="submit">Open chord library</button>
+        </footer>
+      </form>
+    </section>
+  </main>
+  <main id="library" hidden>
+    <button id="back" type="button">Change key</button>
+    <section class="key-panel" aria-labelledby="key">
+      <div>
+        <div class="label" id="key-label">Key</div>
+        <h1 id="key" tabindex="-1">C major</h1>
+      </div>
+      <p id="scale-notes" aria-label="Scale notes"></p>
+    </section>
+    <section id="scale-browser" hidden aria-labelledby="scale-title">
+      <div class="row"><h2 id="scale-title">Guitar fretboard</h2><span id="scale-range"></span></div>
+      <div id="scale-map" tabindex="0" role="region" aria-label="Instrument diagram"></div>
+      <p id="scale-legend"></p>
+    </section>
+    <section id="chord-browser" aria-labelledby="chords-title">
+      <div class="row"><h2 id="chords-title">Chords in key</h2><button id="reset-chords" type="button" disabled>Reset chords</button></div>
+      <div id="tiles" class="tiles" role="group" aria-label="Chords in C major"></div>
+    </section>
+    <section id="progression-browser" hidden aria-labelledby="progression-title">
+      <button id="all-progressions" hidden type="button">All progressions</button>
+      <h2 id="progression-title" tabindex="-1">Progressions</h2>
+      <div id="filters">
+        <label>Genre <select id="genre"></select></label>
+        <label>Mood <select id="mood"></select></label>
+        <label>Aesthetic <select id="aesthetic"></select></label>
+        <button id="clear-filters" type="button">Clear filters</button>
+      </div>
+      <p id="matches" role="status"></p>
+      <div id="progression-list"></div>
+      <div id="sequence" class="tiles" role="group" aria-label="Chords in sequence"></div>
+      <div id="variation-panel" hidden>
+        <button id="variation" type="button" aria-pressed="false"></button>
+        <span id="variation-note"></span>
+      </div>
+    </section>
+    <section id="workbench" class="workbench" aria-label="Selected chord and voicings">
+      <div class="detail">
+        <div class="label">Selected chord</div>
+        <h2 id="symbol"></h2>
+        <p id="name"></p>
+        <div id="notes" aria-label="Chord tones"></div>
+        <h3 id="types-label" class="types-label">Chord types in key</h3>
+        <div id="types" role="group" aria-label="Chord type"></div>
+      </div>
+      <div class="voicings">
+        <div class="row"><h2>Voicings <span id="voicing-count"></span></h2><span id="tuning"></span></div>
+        <div id="cards"></div>
+        <p id="legend"></p>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <small>© 2026 Chord Prog</small>
+    <a href="./fonts/LICENSE.txt">Font credits &amp; license</a>
+  </footer>
+</body>
+</html>
