@@ -365,7 +365,6 @@ function updatePicker() {
   byId("preview-key").textContent = keyName;
   byId("preview-notes").textContent = scales[values.mode.value][values.root.value].split(" ").join(" · ");
   byId("enter").textContent = ({ chords: "Open chord library", progressions: "Open progressions", scales: "Open scale viewer" })[view];
-  byId("availability").textContent = view === "scales" ? keyName + " scale is ready to explore." : keyName + " " + view + " are ready to explore.";
   return true;
 }
 
