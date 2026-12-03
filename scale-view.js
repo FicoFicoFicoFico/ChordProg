@@ -1,30 +1,151 @@
 // Display uses the scale spellings supplied by chords.js in both instruments.
-function fretboardScale(notes) {
-  const scale = new Map(notes.map(note => [pitchClass(note), note]));
-  const rows = [...tuning].reverse();
-  const x = fret => 67 + fret * 42;
-  const y = string => 55 + string * 37;
-  const nut = x(0) + 21;
-  const parts = ['<rect x="' + nut + '" y="36" width="1008" height="223" rx="4" fill="#2b2b2b"/>'];
-  for (let fret = 0; fret <= 24; fret++) {
-    parts.push(label(x(fret), 20, fret || "Open", 13));
-    parts.push(line(x(fret) + 21, 37, x(fret) + 21, 258, fret ? 1 : 4));
+let fullFretboard = false;
+let pentatonic = false;
+let scaleTypeControls;
+let positionControls;
+let rangePicker;
+
+// Each row runs from low E to high e in standard tuning.
+const cMajorShapes = [
+  [[5,7,8], [5,7,8], [5,7], [4,5,7], [5,6,8], [5,7,8]],
+  [[7,8,10], [7,8,10], [7,9,10], [7,9,10], [8,10], [7,8,10]],
+  [[10,12,13], [10,12], [9,10,12], [9,10,12], [10,12,13], [10,12,13]],
+  [[12,13,15], [12,14,15], [12,14,15], [12,14], [12,13,15], [12,13,15]],
+  [[15,17], [14,15,17], [14,15,17], [14,16,17], [15,17,18], [15,17]]
+];
+let positions = [];
+let rangeIndex = 0;
+
+function setScalePositions(root) {
+  // A natural minor shares the reference shapes with C major.
+  const shift = (pitchClass(root) + (mode === "minor" ? 3 : 0)) % 12;
+  positions = [];
+  cMajorShapes.forEach((shape, shapeIndex) => {
+    const first = Math.min(...shape.flat());
+    const span = Math.max(...shape.flat()) - first;
+    for (let low = (first + shift) % 12; low + span <= 24; low += 12) {
+      const frets = shape.map(row => row.map(fret => fret - first + low));
+      positions.push({ root, first: low, shapeIndex, frets,
+        name: `${low ? "Frets " + low : "Open"}–${low + span}` });
+    }
+  });
+  positions.sort((a, b) => a.first - b.first);
+  rangeIndex = positions.findIndex(position => position.shapeIndex === (mode === "minor" ? 0 : 1));
+  fullFretboard = false;
+}
+
+function movePosition(direction) {
+  const next = rangeIndex + direction;
+  if (!positions[next]) return;
+  rangeIndex = next;
+  fullFretboard = false;
+  displayScale();
+}
+
+function scaleControls() {
+  if (positionControls) return positionControls;
+  const bar = document.createElement("div");
+  bar.className = "scale-positions";
+  bar.setAttribute("role", "group");
+  bar.setAttribute("aria-label", "Guitar scale position");
+  bar.innerHTML = `<button type="button" data-move="-1" aria-label="Previous position">←</button>
+    <strong aria-live="polite"></strong>
+    <button type="button" data-move="1" aria-label="Next position">→</button>
+    <button type="button" class="full-neck">Full fretboard</button>`;
+  for (const button of bar.querySelectorAll("[data-move]")) {
+    button.onclick = () => movePosition(Number(button.dataset.move));
   }
-  rows.forEach((open, string) => {
-    parts.push(label(18, y(string) + 4, ["e","B","G","D","A","E"][string], 14));
-    parts.push(line(nut, y(string), x(24) + 21, y(string), 1 + string * 0.3));
+  bar.onkeydown = event => {
+    if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    event.preventDefault();
+    movePosition(event.key === "ArrowLeft" ? -1 : 1);
+  };
+  bar.querySelector(".full-neck").onclick = () => { fullFretboard = !fullFretboard; displayScale(); };
+  byId("scale-map").before(bar);
+  positionControls = bar;
+  return bar;
+}
+
+function updateScaleTypeControls(bar, visible) {
+  if (!scaleTypeControls) {
+    scaleTypeControls = document.createElement("div");
+    scaleTypeControls.className = "scale-positions scale-type";
+    scaleTypeControls.setAttribute("role", "group");
+    scaleTypeControls.setAttribute("aria-label", "Guitar scale type");
+    for (const name of ["Full scale", "Pentatonic"]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = name;
+      button.onclick = () => {
+        const map = byId("scale-map");
+        const scroll = map.scrollLeft;
+        pentatonic = name === "Pentatonic";
+        displayScale();
+        map.scrollLeft = scroll;
+      };
+      scaleTypeControls.append(button);
+    }
+    bar.before(scaleTypeControls);
+  }
+  scaleTypeControls.hidden = !visible;
+  for (const button of scaleTypeControls.children)
+    button.setAttribute("aria-pressed", String(pentatonic === (button.textContent === "Pentatonic")));
+}
+
+function updateRangePicker(visible, rebuild) {
+  if (!rangePicker && visible) {
+    rangePicker = document.createElement("div");
+    rangePicker.className = "scale-positions fret-ranges";
+    rangePicker.setAttribute("role", "group");
+    byId("scale-map").after(rangePicker);
+    rebuild = true;
+  }
+  if (rangePicker && rebuild) {
+    rangePicker.replaceChildren();
+    rangePicker.setAttribute("aria-label", "Choose a fret range for " + currentKey);
+    positions.forEach((position, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = position.name;
+      button.onclick = () => {
+        rangeIndex = index;
+        fullFretboard = false;
+        displayScale();
+      };
+      rangePicker.append(button);
+    });
+  }
+  if (!rangePicker) return;
+  rangePicker.hidden = !visible;
+  if (!visible) return;
+  Array.from(rangePicker.children).forEach((button, index) =>
+    button.setAttribute("aria-pressed", String(!fullFretboard && index === rangeIndex)));
+  if (!fullFretboard) {
+    const active = rangePicker.children[rangeIndex];
+    const left = active.offsetLeft - rangePicker.scrollLeft;
+    if (left < 0) rangePicker.scrollLeft += left;
+    else if (left + active.offsetWidth > rangePicker.clientWidth)
+      rangePicker.scrollLeft += left + active.offsetWidth - rangePicker.clientWidth;
+  }
+}
+
+function fretboardScale(notes, position) {
+  const scale = new Map(notes.map(note => [pitchClass(note), note]));
+  return guitarNeck(`${position?.name ?? currentKey} on six strings from open to fret 24`, (open, string) => {
+    const parts = [];
     for (let fret = 0; fret <= 24; fret++) {
       const note = scale.get((open + fret) % 12);
       if (!note) continue;
-      const root = note === notes[0];
-      parts.push(`<g data-string="${string + 1}" data-fret="${fret}" data-note="${note}">
-        <circle cx="${x(fret)}" cy="${y(string)}" r="13" fill="${root ? "var(--yellow)" : "var(--blue)"}"/>
-        ${root ? `<circle cx="${x(fret)}" cy="${y(string)}" r="16" fill="none" stroke="var(--yellow)" stroke-width="2"/>` : ""}
-        ${label(x(fret), y(string) + 4.5, note, 13, "#222")}
+      const active = fullFretboard || position.frets[5 - string].includes(fret);
+      const root = active && note === (position?.root ?? notes[0]);
+      parts.push(`<g data-string="${string + 1}" data-fret="${fret}" data-note="${note}" opacity="${active ? 1 : 0.22}">
+        <circle cx="${neckX(fret)}" cy="${neckY(string)}" r="13" fill="${root ? "var(--yellow)" : "var(--blue)"}"/>
+        ${root ? `<circle cx="${neckX(fret)}" cy="${neckY(string)}" r="16" fill="none" stroke="var(--yellow)" stroke-width="2"/>` : ""}
+        ${label(neckX(fret), neckY(string) + 4.5, note, 13, "#222")}
         </g>`);
     }
+    return parts.join("");
   });
-  return `<svg class="scale-neck" viewBox="0 0 1112 270" role="img" aria-label="${currentKey} scale on six strings from open to fret 24">${parts.join("")}</svg>`;
 }
 
 function keyboardScale(notes) {
@@ -34,8 +155,8 @@ function keyboardScale(notes) {
   const isWhite = pitch => [0,2,4,5,7,9,11].includes(pitch % 12);
   const whites = [], blacks = [];
   let x = 0;
-  // Include supporting white keys on either end when the root is a black key.
-  for (let pitch = isWhite(start) ? start : start - 1; pitch <= (isWhite(end) ? end : end + 1); pitch++) {
+  // Keep both C–B octaves visible while marking one root-to-root scale.
+  for (let pitch = 0; pitch < 24; pitch++) {
     const white = isWhite(pitch);
     const note = pitch >= start && pitch <= end ? scale.get(pitch % 12) : null;
     const root = note === notes[0];
@@ -54,17 +175,42 @@ function keyboardScale(notes) {
       </g>`);
     if (white) x += width;
   }
-  return `<svg class="scale-keys" viewBox="-1 0 ${x+2} 155" role="img" aria-label="${currentKey} scale from ${notes[0]} to ${notes[0]}">${whites.join("")}${blacks.join("")}</svg>`;
+  return `<svg class="scale-keys" viewBox="-1 0 ${x+2} 155" role="img" aria-label="${currentKey} scale highlighted from ${notes[0]} to ${notes[0]} on a two-octave keyboard">${whites.join("")}${blacks.join("")}</svg>`;
 }
 
-function displayScale() {
+function displayScale(resetPosition = false) {
   const notes = scales[mode][Number(selection.elements.root.value)].split(" ");
   const guitar = instrument === "guitar";
+  const rebuild = resetPosition || !positions.length;
+  if (rebuild) {
+    setScalePositions(notes[0]);
+    pentatonic = false;
+  }
+  const fiveNotes = guitar && pentatonic;
+  const degrees = mode === "minor" ? [0,2,3,4,6] : [0,1,2,4,5];
+  const shownNotes = fiveNotes ? degrees.map(index => notes[index]) : notes;
+  byId("scale-notes").textContent = shownNotes.join(" · ");
+  const position = guitar ? positions[rangeIndex] : null;
+  const bar = scaleControls();
+  bar.hidden = !guitar;
+  updateScaleTypeControls(bar, guitar);
+  updateRangePicker(guitar, rebuild);
+  bar.querySelector('[data-move="-1"]').disabled = rangeIndex === 0;
+  bar.querySelector('[data-move="1"]').disabled = rangeIndex === positions.length - 1;
+  bar.querySelector("strong").textContent = fullFretboard ? "Full fretboard" : position?.name ?? "All positions";
+  bar.querySelector(".full-neck").textContent = fullFretboard ? "Show selected range" : "Show full fretboard";
   byId("scale-title").textContent = guitar ? "Guitar fretboard" : "Piano keyboard";
-  byId("scale-range").textContent = guitar ? "Standard tuning · 24 frets" : "One octave · Root to root";
-  byId("scale-map").innerHTML = guitar ? fretboardScale(notes) : keyboardScale(notes);
+  byId("scale-range").textContent = guitar ? "Standard tuning · 24 frets" : "Two octaves · Scale marked root to root";
+  byId("scale-map").innerHTML = guitar ? fretboardScale(shownNotes, position) : keyboardScale(notes);
+  if (position && !fullFretboard) {
+    const map = byId("scale-map");
+    const width = map.querySelector("svg").getBoundingClientRect().width;
+    const frets = position.frets.flat();
+    const center = 67 + 42 * (Math.min(...frets) + Math.max(...frets)) / 2;
+    map.scrollLeft = center / 1112 * width - map.clientWidth / 2;
+  }
   byId("scale-legend").innerHTML =
-    `<span><i class="legend-root ${guitar ? "ring" : ""}"></i> Root · ${notes[0]}</span>
+    `<span><i class="legend-root ${guitar ? "ring" : ""}"></i> Root · ${position?.root ?? notes[0]}</span>
      <span><i class="legend-tone"></i> Scale tone</span>
-     <span>${guitar ? "Unmarked frets" : "Unmarked keys"} are outside the scale.</span>`;
+     <span>${position && !fullFretboard ? "Dim notes are outside this fingering." : guitar ? "Unmarked frets are outside the scale." : "Markers trace one octave of the scale."}</span>`;
 }

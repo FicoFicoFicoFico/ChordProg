@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Chord finder · Chord Prog</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="chords.js"></script>
+  <script defer src="finder.js"></script>
+</head>
+<body class="finder-page">
+  <header>
+    <a class="brand" href="./" aria-label="Chord Prog — choose a key">
+      <img class="brand-logo" src="/images/chordprog_logo_horizontal.png" alt="ChordProg Logo">
+    </a>
+    <span class="header-title">Chord finder</span>
+    <div class="switch" role="group" aria-label="Finder instrument">
+      <button id="finder-guitar" aria-pressed="true">Guitar</button>
+      <button id="finder-piano" aria-pressed="false">Piano</button>
+    </div>
+  </header>
+  <main class="finder">
+    <a class="finder-link" href="./">← Key selection</a>
+    <h1>Chord finder</h1>
+    <div id="guitar-input">
+    <p>Tap a fret number to barre all six strings, or tap 0 to set them all open. Tap the nut for an open string, or tap a selected note to mute it. A yellow ring marks the root of the displayed chord.</p>
+    <div class="finder-scroll" role="region" aria-label="Interactive guitar fretboard">
+      <div id="finder-board"></div>
+    </div>
+    <div class="finder-shift" role="group" aria-label="Fretboard controls">
+      <button id="shift-left" type="button" aria-label="Move shape down one fret">←</button>
+      <span>Shift shape</span>
+      <button id="shift-right" type="button" aria-label="Move shape up one fret">→</button>
+    </div>
+    </div>
+    <div id="piano-input" hidden>
+      <p>Tap keys to build a chord. Tap a selected key to release it. Yellow rings mark the selected chord’s root.</p>
+      <div class="finder-scroll"><div id="finder-keys" role="group" aria-label="Piano keyboard, C3 to C6"></div></div>
+    </div>
+    <div class="finder-shift spelling-control">
+      <button id="finder-spelling" type="button">Note names: Flats ♭</button>
+    </div>
+    <section class="finder-results" aria-labelledby="finder-results-title">
+      <div class="row"><h2 id="finder-results-title">Possible chord names</h2>
+        <button id="finder-clear" type="button">Clear fingering</button></div>
+      <div role="status" aria-live="polite">
+        <p id="played"></p>
+        <p id="finder-empty"></p>
+        <div id="match-cards"></div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <small>© 2026 Chord Prog</small>
+    <a href="./fonts/LICENSE.txt">Font credits &amp; license</a>
+  </footer>
+</body>
+</html>

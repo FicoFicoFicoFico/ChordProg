@@ -61,14 +61,6 @@ function pitchName(midi) {
   return note + octave;
 }
 
-function label(x, y, value, size = 12, color = "#eeeeee", className = "") {
-  return `<text class="${className}" x="${x}" y="${y}" text-anchor="middle" fill="${color}" font-family="inherit" font-size="${size}">${value}</text>`;
-}
-
-function line(x1, y1, x2, y2, width = 1, color = "#797580") {
-  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${width}"/>`;
-}
-
 function guitarDiagram({frets, fingers}) {
   const firstFret = frets.includes(0) ? 1 : Math.min(...frets.filter(fret => fret > 0));
   let diagram = "";
@@ -310,10 +302,12 @@ function showPatterns() {
       <span class="degrees">${sequence.map(c => c.degree).join(" · ")}</span>
       <span class="tags"><span>${pattern.genre}</span><span>${pattern.mood}</span>${pattern.aesthetic ? `<span>${pattern.aesthetic}</span>` : ""}</span>`;
     button.onclick = () => {
+      saveScreen("replaceState", "library");
       activePattern = pattern;
       stepIndex = 0;
       useVariation = false;
       showPattern();
+      saveScreen("pushState", "pattern");
       byId("progression-title").focus();
     };
     byId("progression-list").append(button);
@@ -345,6 +339,7 @@ byId("clear-filters").onclick = () => {
 };
 
 byId("all-progressions").onclick = () => {
+  if (globalThis.history?.state?.screen === "pattern") return history.back();
   showPatterns();
   byId("progression-title").focus();
 };
@@ -378,8 +373,7 @@ function showLibrary(open) {
 }
 
 selection.onchange = updatePicker;
-selection.onsubmit = event => {
-  event.preventDefault();
+function openLibrary() {
   const nextMode = selection.elements.mode.value;
   const nextBrowse = selection.elements.browse.value;
   const root = Number(selection.elements.root.value);
@@ -401,18 +395,89 @@ selection.onsubmit = event => {
   byId("types-label").hidden = !isChords;
   byId("types").hidden = !isChords;
   byId("workbench").hidden = browse === "scales";
-  if (browse === "scales") displayScale();
   if (browse === "progressions") {
     setFilterChoices();
     if (activePattern) showPattern();
     else showPatterns();
   }
   showLibrary(true);
+  if (browse === "scales") displayScale(true);
+}
+
+const filterIds = ["genre", "mood", "aesthetic"];
+
+function saveScreen(method, screen) {
+  if (!globalThis.history) return;
+  const {root, mode, browse} = selection.elements;
+  history[method]({
+    app: "chord-prog", screen, root: root.value, mode: mode.value, browse: browse.value,
+    filters: filterIds.map(id => byId(id).value),
+    pattern: screen === "pattern" ? activePattern.name : null,
+    variation: useVariation, step: stepIndex,
+    degree: chords.findIndex(chord => chord.notes[0] === selected.notes[0])
+  }, "");
+}
+
+function restoreScreen(state) {
+  if (state?.app !== "chord-prog") return;
+  for (const id of ["root", "mode", "browse"]) selection.elements[id].value = state[id];
+  updatePicker();
+  if (state.screen === "picker") {
+    showLibrary(false);
+    return;
+  }
+  activePattern = null;
+  openLibrary();
+  if (browse === "chords" && chords[state.degree]) displayTypes(chords[state.degree]);
+  if (browse !== "progressions") return;
+  filterIds.forEach((id, i) => { byId(id).value = state.filters[i]; });
+  showPatterns();
+  const pattern = progressionBook[mode].find(item => item.name === state.pattern);
+  if (state.screen === "pattern" && pattern) {
+    activePattern = pattern;
+    useVariation = state.variation;
+    stepIndex = state.step;
+    showPattern();
+    byId("progression-title").focus();
+  }
+}
+
+selection.onsubmit = event => {
+  event.preventDefault();
+  saveScreen("replaceState", "picker");
+  openLibrary();
+  saveScreen("pushState", "library");
+  if (browse === "progressions" && activePattern) saveScreen("pushState", "pattern");
 };
-byId("home").onclick = byId("back").onclick = () => showLibrary(false);
+byId("home").onclick = byId("back").onclick = () => {
+  const screen = globalThis.history?.state?.screen;
+  if (screen === "pattern") history.go(-2);
+  else if (screen === "library") history.back();
+  else showLibrary(false);
+};
 byId("reset-chords").onclick = () => {
   chordChoices.delete(currentKey);
   const base = chords.find(chord => chord.notes[0] === selected.notes[0]);
   displayTypes(base);
 };
 updatePicker();
+
+byId("back").textContent = "← Key selection";
+byId("all-progressions").textContent = "← All progressions";
+if (globalThis.history) {
+  if (history.state?.app === "chord-prog") restoreScreen(history.state);
+  else saveScreen("replaceState", "picker");
+  window.addEventListener("popstate", event => restoreScreen(event.state));
+  // Update the current entry for inline edits without adding Back steps.
+  byId("library").addEventListener("click", event => {
+    if (event.target.closest("#tiles, #sequence, #variation, #clear-filters"))
+      saveScreen("replaceState", history.state.screen);
+  });
+  byId("filters").addEventListener("change", () => saveScreen("replaceState", "library"));
+}
+
+const finderLink = document.createElement("a");
+finderLink.href = "finder.html";
+finderLink.className = "finder-link finder-entry";
+finderLink.textContent = "Chord finder →";
+byId("picker").append(finderLink);

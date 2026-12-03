@@ -285,3 +285,37 @@ function pianoVoicings(chord) {
   }
   return voicings;
 }
+
+function label(x, y, value, size = 12, color = "#eeeeee", className = "") {
+  return `<text class="${className}" x="${x}" y="${y}" text-anchor="middle" fill="${color}" font-family="inherit" font-size="${size}">${value}</text>`;
+}
+
+function line(x1, y1, x2, y2, width = 1, color = "#797580") {
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${width}"/>`;
+}
+
+const neckX = fret => 67 + fret * 42;
+const neckY = row => 55 + row * 37;
+
+function guitarNeck(description, drawString = () => "", lastFret = 24, openLabel = "Open", fretWidth = 42) {
+  const rows = [...tuning].reverse();
+  const x = fret => neckX(0) + fret * fretWidth;
+  const y = neckY;
+  const nut = x(0) + fretWidth / 2;
+  const parts = ['<rect x="' + nut + '" y="36" width="' + (fretWidth * lastFret) + '" height="223" rx="4" fill="#2b2b2b"/>'];
+  for (let fret = 0; fret <= lastFret; fret++) {
+    parts.push(label(x(fret), 20, fret || openLabel, 13));
+    parts.push(line(x(fret) + fretWidth / 2, 37, x(fret) + fretWidth / 2, 258, fret ? 1 : 4));
+  }
+  const inlayY = (y(4) + y(5)) / 2;
+  for (const fret of [1, 3, 5, 7, 9, 12, 15]) {
+    if (fret > lastFret) break;
+    parts.push(`<circle class="fret-inlay" cx="${x(fret)}" cy="${inlayY}" r="4" fill="#898989" aria-hidden="true" pointer-events="none"/>`);
+  }
+  rows.forEach((open, string) => {
+    parts.push(label(18, y(string) + 4, ["e","B","G","D","A","E"][string], 14));
+    parts.push(line(nut, y(string), x(lastFret) + fretWidth / 2, y(string), 1 + string * 0.3));
+    parts.push(drawString(open, string));
+  });
+  return `<svg class="scale-neck" viewBox="0 0 ${104 + lastFret * fretWidth} 270" role="img" aria-label="${description}">${parts.join("")}</svg>`;
+}
