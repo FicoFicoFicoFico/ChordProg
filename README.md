@@ -1,6 +1,6 @@
-# Chord Prog
+# chord.exec
 
-Chord Prog is a browser-based songwriting workspace for guitar and piano. Choose a key to explore its chords, find a progression that fits the mood of a song, or see where the scale falls under your fingers. Switch instruments at any point to keep exploring the same musical idea.
+chord.exec is a browser-based songwriting workspace for guitar and piano. Choose a key to explore its chords, find a progression that fits the mood of a song, or see where the scale falls under your fingers. Switch instruments at any point to keep exploring the same musical idea.
 
 ## Inside the app
 
@@ -14,6 +14,6 @@ Choose **A minor → Progressions → Afterimage** for **Am(add9) → Fmaj7 → 
 
 ## Rights
 
-© 2026 Chord Prog. All rights reserved in the original application code, design, and branding.
+© 2026 chord.exec. All rights reserved in the original application code, design, and branding.
 
 The bundled URW Gothic fonts have their own [credits and license terms](fonts/LICENSE.txt).

@@ -1,0 +1,118 @@
+@font-face { font-family: "Lunchtype23"; font-style: italic; font-weight: 500; font-display: swap; src: url("../fonts/lunchtype/lunchtype23-medium-italic-webfont.woff2") format("woff2"); }
+@font-face { font-family: "Lunchtype22"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fonts/lunchtype/lunchtype22-medium-webfont.woff2") format("woff2"); }
+@font-face { font-family: "Lunchtype22"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/lunchtype/lunchtype22-regular-webfont.woff2") format("woff2"); }
+:root {
+  color-scheme: dark;
+  --content-width: 1440px;
+  --content-padding: clamp(16px, 3vw, 24px);
+  --page-gutter: calc(max(0px, (100% - var(--content-width)) / 2) + var(--content-padding));
+  /* Swatches from the design pack, in order from ocean blue to citron. */
+  --ocean: #0083dd;
+  --sky: #009eed;
+  --cyan: #00b5e6;
+  --aqua: #01c8c2;
+  --mint: #00d891;
+  --grass: #5edf54;
+  --citron: #c5e300;
+  --bg: #0c2434;
+  --panel: #173c50;
+  --panel-glass: rgb(29 70 89 / 78%);
+  --edge: #416d7c;
+  --text: #fff;
+  --muted: #bfd8df;
+  --surface-light: linear-gradient(156deg, #c0f6ff18, transparent 46%), linear-gradient(180deg, #13516940, transparent);
+  --card-shadow: inset 0 1px 0 #c9fcff22, 0 5px 16px #01101c44;
+  --lens: linear-gradient(180deg, #ffffff35 0%, #ffffff0d 45%, #00263f20 50%, transparent 98%);
+  /* Shared names are also used by the SVG instrument diagrams. */
+  --blue: var(--aqua);
+  --red: var(--sky);
+  --green: var(--grass);
+  --yellow: var(--citron);
+  --violet: var(--aqua);
+  --accent: var(--blue);
+}
+/* Aero finishes. The brighter reflections stay on the shell and controls. */
+body {
+  background:
+    radial-gradient(ellipse 75% 330px at 12% 0%, #0083dd46, transparent 90%),
+    radial-gradient(ellipse 55% 420px at 100% 14%, #01c8c227, transparent 85%),
+    linear-gradient(135deg, #0b2b40, var(--bg) 62%, #103740);
+}
+header {
+  background: linear-gradient(180deg, #296078, #17465d 44%, #10364d 46%, #0a2b3d);
+  border-bottom-color: #428293;
+  box-shadow: inset 0 1px #e2ffff38, 0 3px 14px #00131f55;
+}
+.tool-nav a[aria-current="page"]::after {
+  background: linear-gradient(90deg, var(--sky), var(--aqua) 54%, var(--mint));
+  box-shadow: 0 1px 5px #01c8c24d;
+}
+.start-panel { background: transparent; }
+.start-panel h1, .finder h1 { color: #efffff; text-shadow: 0 2px 14px #00b5e62c; }
+.start-panel form, .finder-intro, .key-panel {
+  background: radial-gradient(ellipse at 92% 0%, #009eed29, transparent 60%),
+              var(--surface-light), var(--panel-glass);
+  border-color: var(--edge);
+  box-shadow: var(--card-shadow);
+}
+.start-panel form { border-top-color: var(--cyan); }
+.key-panel { border-top-color: var(--accent); border-radius: 14px; }
+.key-preview {
+  color: #fff;
+  background: radial-gradient(ellipse at 94% 95%, #01c8c2b5, transparent 52%),
+              linear-gradient(125deg, #07507d 5%, #006b9c 54%, #078789);
+  box-shadow: inset 0 1px 1px #c5ffffac, inset 0 -2px 2px #002e5277, 0 8px 22px #00132366;
+}
+.key-preview::before {
+  inset: -85% -25% auto -18%; width: auto; height: 140%;
+  transform: rotate(-9deg); border: 0; border-radius: 0 0 50% 50%;
+  background: linear-gradient(165deg, transparent 50%, #bbfaff36 94%, #d6ffff60);
+  box-shadow: 0 1px 0 #b0ffff73; pointer-events: none;
+}
+.key-preview::after {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  right: -14px; bottom: -27px; width: 110px; height: 110px; border-radius: 50%;
+  background: radial-gradient(ellipse 32% 14% at 33% 19%, #edffffa8, transparent 95%),
+              radial-gradient(circle at 42% 34%, transparent 54%, #78fff74a 77%, #dbffff91 93%, transparent);
+  box-shadow: inset -1px -2px 5px #c6ffff50;
+}
+.key-preview strong, .key-preview p { text-shadow: 0 1px 4px #003143; }
+.tile, .progression-card, details { background-color: var(--panel-glass); }
+.switch, .tags span, #notes span { background: rgb(19 53 69 / 86%); }
+.choices span, #back, #all-progressions, .finder-intro .finder-link {
+  background: var(--surface-light), rgb(23 66 86 / 86%);
+  border-color: var(--edge); box-shadow: inset 0 1px #d4ffff22;
+}
+.mode { --accent: var(--mint); }
+.choices input:checked + span, .switch button[aria-pressed=true],
+.tiles .tile[aria-pressed=true], #types button[aria-pressed=true],
+#variation[aria-pressed=true], .fret-ranges button[aria-pressed=true],
+.scale-type button[aria-pressed=true], #enter {
+  background: var(--lens), var(--accent); color: #062634;
+  border-color: var(--accent); box-shadow: inset 0 1px 1px #ffffff9e, 0 2px 5px #00172270;
+}
+#enter { --accent: var(--citron); }
+#back:hover, #all-progressions:hover, .tile:hover, #types button:hover { background-color: #1c5064; }
+.finder-intro .finder-link:hover { color: #fff; background: var(--surface-light), #176071; }
+#scale-map, .finder-scroll {
+  background: linear-gradient(180deg, rgb(25 57 73 / 90%), rgb(16 47 62 / 92%));
+  box-shadow: inset 0 1px 5px #01101b77, 0 4px 14px #01172166;
+}
+.scale-neck > rect:first-child { fill: #10232c; }
+.scale-neck > line { stroke: #75909a; }
+.scale-neck .fret-inlay { fill: #9eb4bb; }
+.finder-match[aria-pressed=true] {
+  background: var(--surface-light), rgb(25 75 90 / 90%);
+  box-shadow: inset 0 0 0 1px var(--aqua), var(--card-shadow);
+}
+#finder-keys .white-key { background: linear-gradient(90deg, #dde8ec, white 16%, #f5fafb 88%, #d8e4e9); }
+#finder-keys .black-key { background: linear-gradient(90deg, #101c21, #34444c 25%, #1c2a30 75%, #101a20); }
+.site-footer { background: linear-gradient(180deg, #0b2939, #071c2b); }
+
+/* Display typography */
+.start-panel h1, .finder h1 { font-style: italic; font-weight: 400; letter-spacing: -.025em; line-height: 1.06; }
+h1, h2, .key-preview strong { letter-spacing: -.02em; }
+#symbol, .tile strong { letter-spacing: 0; }
+
+:root { --ui-font: "Lunchtype22", sans-serif; --brand-font: "Lunchtype23", sans-serif; --brand-ink: #e2ffff; }
+.wordmark, .start-panel h1, .finder h1 { font-family: var(--brand-font); font-weight: 500; font-style: italic; }

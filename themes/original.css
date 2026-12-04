@@ -1,0 +1,33 @@
+@font-face {
+  font-family: "Chord Gothic";
+  src: url("../fonts/URWGothic-Book.otf") format("opentype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Chord Gothic";
+  src: url("../fonts/URWGothic-Demi.otf") format("opentype");
+  font-weight: 600 900;
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --content-width: 1440px;
+  --content-padding: clamp(16px, 3vw, 24px);
+  --page-gutter: calc(max(0px, (100% - var(--content-width)) / 2) + var(--content-padding));
+  --bg: #333333;
+  --surface-light: linear-gradient(145deg, rgb(255 255 255 / 5%), transparent 58%, rgb(0 0 0 / 4%));
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 4%), 0 3px 8px rgb(0 0 0 / 9%);
+  --blue: #87d0f9;
+  --red: #dd3a4f;
+  --green: #b4f368;
+  --yellow: #ffd536;
+  --violet: #9974f7;
+  --panel: #383838;
+  --edge: #626262;
+  --text: #fff;
+  --muted: #dedede;
+  --accent: var(--blue);
+}
+
+:root { --ui-font: "Chord Gothic", sans-serif; }
