@@ -4,28 +4,36 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Chord finder · chord.exec</title>
+  <title>Chord &amp; Scale Finder for Guitar and Piano — chord.exec</title>
+  <meta name="description" content="Select notes on a piano keyboard or guitar fretboard to identify a chord or find matching scales. Explore alternate chord names and fingerings as you write.">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="themes/original.css" data-theme="original">
   <link rel="stylesheet" href="themes/aero.css" data-theme="aero" media="not all">
   <link rel="stylesheet" href="themes/programming.css" data-theme="programming" media="not all">
   <script src="theme.js"></script>
+  <script defer src="header.js"></script>
   <script defer src="chords.js"></script>
   <script defer src="finder.js"></script>
 </head>
 <body class="finder-page">
   <header>
+    <button class="menu-toggle" type="button" aria-label="Site menu" aria-controls="header-menu" aria-expanded="false">
+      <span aria-hidden="true"></span>
+    </button>
     <a class="brand" href="./" aria-label="chord.exec — choose a key">
       <span class="wordmark">//chord.exec</span>
     </a>
-    <nav class="tool-nav" aria-label="Songwriting tools">
-      <a href="index.html">Key Explorer</a>
-      <a href="finder.html" aria-current="page">Chord Finder</a>
-    </nav>
-    <div class="theme-picker" id="theme-picker" role="radiogroup" aria-label="Theme">
-      <label><input type="radio" name="site-theme" value="original" checked><span>Original</span></label>
-      <label><input type="radio" name="site-theme" value="aero"><span>Aero</span></label>
-      <label><input type="radio" name="site-theme" value="programming"><span>Programming</span></label>
+    <div class="header-menu" id="header-menu">
+      <nav class="tool-nav" aria-label="Songwriting tools">
+        <a href="index.html">Key Explorer</a>
+        <a href="finder.html" aria-current="page">Chord &amp; Scale Finder</a>
+      </nav>
+      <div class="theme-picker" id="theme-picker" role="radiogroup" aria-label="Theme">
+        <label><input type="radio" name="site-theme" value="original" checked><span>Original</span></label>
+        <label><input type="radio" name="site-theme" value="aero"><span>Aero</span></label>
+        <label><input type="radio" name="site-theme" value="programming"><span>Programming</span></label>
+      </div>
     </div>
     <div class="switch" role="group" aria-label="Finder instrument">
       <button id="finder-guitar" aria-pressed="true">Guitar</button>
@@ -38,20 +46,26 @@
   </details>
   <main class="finder">
     <a class="finder-link" href="./">← Key selection</a>
-    <h1>Chord finder</h1>
+    <h1 id="finder-title">Chord finder</h1>
+    <div class="finder-shift finder-kind" role="group" aria-label="Finder mode">
+      <button id="find-chord" type="button" aria-pressed="true">Find chord</button>
+      <button id="find-scale" type="button" aria-pressed="false">Find scale</button>
+    </div>
     <div id="guitar-input">
-    <p>Tap a fret number to barre all six strings, or tap 0 to set them all open. Tap the nut for an open string, or tap a selected note to mute it. A ring marks the root of the displayed chord.</p>
+    <p id="chord-fret-help">Tap a fret number to barre all six strings, or tap 0 to set them all open. Tap the nut for an open string, or tap a selected note to mute it. A ring marks the root of the displayed chord.</p>
+    <p id="scale-fret-help" hidden>Tap each note in your riff, including open strings. You can pick several frets on one string. Tap again to remove a note.</p>
     <div class="finder-scroll" role="region" aria-label="Interactive guitar fretboard">
       <div id="finder-board"></div>
     </div>
-    <div class="finder-shift" role="group" aria-label="Fretboard controls">
+    <div id="shift-controls" class="finder-shift" role="group" aria-label="Fretboard controls">
       <button id="shift-left" type="button" aria-label="Move shape down one fret">←</button>
       <span>Shift shape</span>
       <button id="shift-right" type="button" aria-label="Move shape up one fret">→</button>
     </div>
     </div>
     <div id="piano-input" hidden>
-      <p>Tap keys to build a chord. Tap a selected key to release it. Rings mark the selected chord’s root.</p>
+      <p id="chord-key-help">Tap keys to build a chord. Tap a selected key to release it. Rings mark the selected chord’s root.</p>
+      <p id="scale-key-help" hidden>Tap the notes in your melody to find scales that contain them. Tap a selected key to remove it.</p>
       <div class="finder-scroll"><div id="finder-keys" role="group" aria-label="Piano keyboard, C3 to C6"></div></div>
     </div>
     <div class="finder-shift spelling-control">
@@ -69,6 +83,7 @@
   </main>
   <footer class="site-footer">
     <small>© 2026 chord.exec</small>
+    <a href="privacy.html">Privacy</a>
     <a href="./fonts/LICENSE.txt">Font credits &amp; license</a>
   </footer>
 </body>

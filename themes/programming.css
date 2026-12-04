@@ -3,6 +3,7 @@
 /* Programming theme */
 :root {
   --bg: #050a06;
+  --sidebar-radius: 0px;
   --panel: #0b2110;
   --edge: #396641;
   --text: #e0f6e3;
@@ -50,7 +51,7 @@ header { background: var(--bg); border-color: var(--edge); }
 .tile, .progression-card, details, .switch, .switch button,
 #types button, #notes span, .tags span, #filters select, #clear-filters,
 #back, #all-progressions, #reset-chords, #variation, #enter, #finder-clear,
-#tuning-editor button, .scale-positions button, .finder-shift button,
+#tuning-editor button, #key-controls button, .scale-positions button, .finder-shift button,
 .finder-barres > *, .finder-targets button:focus-visible, #finder-keys button,
 .tool-nav a:focus-visible, .tool-nav a[aria-current="page"]::after {
   border-radius: 0;

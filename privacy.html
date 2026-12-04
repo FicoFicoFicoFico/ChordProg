@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Privacy — chord.exec</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="themes/original.css" data-theme="original">
+  <link rel="stylesheet" href="themes/aero.css" data-theme="aero" media="not all">
+  <link rel="stylesheet" href="themes/programming.css" data-theme="programming" media="not all">
+  <style>
+    .privacy-notice { max-width: 65ch; margin-inline: auto; line-height: 1.6; }
+    .privacy-notice h2 { margin-top: 1.5em; }
+    .privacy-notice a { color: var(--accent); }
+  </style>
+  <script src="theme.js"></script>
+  <script defer src="header.js"></script>
+</head>
+<body>
+  <header>
+    <button class="menu-toggle" type="button" aria-label="Site menu" aria-controls="header-menu" aria-expanded="false">
+      <span aria-hidden="true"></span>
+    </button>
+    <a class="brand" href="./" aria-label="chord.exec — choose a key">
+      <span class="wordmark">//chord.exec</span>
+    </a>
+    <div class="header-menu" id="header-menu">
+      <nav class="tool-nav" aria-label="Songwriting tools">
+        <a href="index.html">Key Explorer</a>
+        <a href="finder.html">Chord &amp; Scale Finder</a>
+      </nav>
+      <div class="theme-picker" id="theme-picker" role="radiogroup" aria-label="Theme">
+        <label><input type="radio" name="site-theme" value="original" checked><span>Original</span></label>
+        <label><input type="radio" name="site-theme" value="aero"><span>Aero</span></label>
+        <label><input type="radio" name="site-theme" value="programming"><span>Programming</span></label>
+      </div>
+    </div>
+  </header>
+  <main>
+    <article class="privacy-notice">
+      <h1>Privacy</h1>
+      <h2>Your preferences</h2>
+      <p>When you change the theme or guitar tuning, chord.exec saves that choice in your browser’s local storage so it’s ready on your next visit. To reset both preferences, clear this site’s data in your browser settings.</p>
+      <h2>Cookies and analytics</h2>
+      <p>The chord.exec app uses no cookies or analytics. It calculates chord and scale matches in your browser.</p>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <small>© 2026 chord.exec</small>
+    <a href="privacy.html" aria-current="page">Privacy</a>
+    <a href="./fonts/LICENSE.txt">Font credits &amp; license</a>
+  </footer>
+</body>
+</html>

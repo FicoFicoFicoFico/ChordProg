@@ -69,6 +69,74 @@ const matchCards = document.getElementById("match-cards");
 let selectedMatch = 0;
 let pianoMode = false;
 const pianoPitches = new Set();
+let scaleMode = false;
+const scaleKeys = new Set();
+const scaleFrets = tuning.map(() => new Set());
+
+function toggleNote(notes, note) {
+  if (notes.has(note)) notes.delete(note);
+  else notes.add(note);
+}
+
+// Relative keys share one result only when their complete pitch sets match.
+const scaleGroups = new Map();
+for (const [family, definition] of Object.entries(scaleFamilies)) {
+  for (const mode of ["major", "minor"]) {
+    if (!supportsScaleMode(family, mode)) continue;
+    for (let root = 0; root < 12; root++) {
+      const tones = scaleNotesFor(root, mode, family).map(pitchClass);
+      const signature = definition.section + ":" + [...tones].sort((a,b) => a-b).join(",");
+      if (!scaleGroups.has(signature)) scaleGroups.set(signature, { tones, section: definition.section, scales: [] });
+      scaleGroups.get(signature).scales.push({ root, mode, family });
+    }
+  }
+}
+
+function scaleResultName({root, mode, family}) {
+  const definition = scaleFamilies[family];
+  const name = definition.section === "Modes" ? definition.label :
+    definition.baseMode ? definition.label.toLowerCase() : mode;
+  return pitchNames[root] + " " + name;
+}
+
+function showMatchingScales(pitches) {
+  if (!pitches.length) return 0;
+  const notes = [...new Set(pitches.map(pitch => pitch % 12))];
+  const matches = [...scaleGroups.values()].filter(group => notes.every(n => group.tones.includes(n)));
+  const sections = new Map();
+  for (const group of matches) {
+    if (!sections.has(group.section)) {
+      const section = document.createElement("section");
+      section.className = "scale-result-section";
+      const heading = document.createElement("h3");
+      heading.textContent = group.section;
+      const grid = document.createElement("div");
+      grid.className = "scale-result-grid";
+      section.append(heading);
+      section.append(grid);
+      matchCards.append(section);
+      sections.set(group.section, grid);
+    }
+    const card = document.createElement("article");
+    card.className = "tile scale-match";
+    const title = document.createElement("h4");
+    if (group.section === "Modes") title.className = "mode-note-row";
+    title.textContent = group.section === "Modes" ? group.tones.map(pc => pitchNames[pc]).join(" · ") :
+      group.scales.map(s => scaleResultName(s)).join(" / ") +
+      (group.scales[0].family === "pentatonic" ? " · Pentatonic" : "");
+    card.append(title);
+    for (const {root, mode, family} of group.scales) {
+      const link = document.createElement("a");
+      link.className = "finder-link";
+      link.textContent = "Explore " + scaleResultName({root, mode, family});
+      link.setAttribute("aria-label", link.textContent + (family === "pentatonic" ? " pentatonic" : ""));
+      link.href = `index.html?scale=${family}&root=${root}&mode=${mode}&instrument=${pianoMode ? "piano" : "guitar"}`;
+      card.append(link);
+    }
+    sections.get(group.section).append(card);
+  }
+  return matches.length;
+}
 const pianoBoard = document.getElementById("finder-keys");
 let whiteCount = 0;
 for (let midi = 48; midi <= 84; midi++) {
@@ -81,8 +149,7 @@ for (let midi = 48; midi <= 84; midi++) {
   if (!black) whiteCount++;
   key.append(document.createElement("span"));
   key.onclick = () => {
-    if (pianoPitches.has(midi)) pianoPitches.delete(midi);
-    else pianoPitches.add(midi);
+    toggleNote(scaleMode ? scaleKeys : pianoPitches, midi);
     refreshFinder();
   };
   pianoBoard.append(key);
@@ -91,12 +158,12 @@ for (let midi = 48; midi <= 84; midi++) {
 
 function selectMatch(matches, index) {
   selectedMatch = index;
-  Array.from(matchCards.children).forEach((card, i) => card.setAttribute("aria-pressed", String(i === index)));
+  if (!scaleMode) Array.from(matchCards.children).forEach((card, i) => card.setAttribute("aria-pressed", String(i === index)));
   const root = matches[index]?.root;
   if (pianoMode) {
     for (const key of pianoBoard.children) {
       const midi = Number(key.dataset.midi);
-      const active = pianoPitches.has(midi);
+      const active = (scaleMode ? scaleKeys : pianoPitches).has(midi);
       const name = pitchNames[midi % 12];
       const label = name + (Math.floor(midi / 12) - 1);
       key.setAttribute("aria-label", label);
@@ -114,8 +181,10 @@ function selectMatch(matches, index) {
 }
 
 function refreshFinder(keepSelection = false) {
-  const pitches = pianoMode ? [...pianoPitches] : frets.flatMap((fret, index) => fret < 0 ? [] : [tuning[index] + fret]);
-  const matches = identifyChord(pitches);
+  const pitches = pianoMode ? [...(scaleMode ? scaleKeys : pianoPitches)] :
+    scaleMode ? scaleFrets.flatMap((row, i) => [...row].map(fret => tuning[i] + fret)) :
+    frets.flatMap((fret, i) => fret < 0 ? [] : [tuning[i] + fret]);
+  const matches = scaleMode ? [] : identifyChord(pitches);
   matchCards.replaceChildren();
   matches.forEach((match, index) => {
     const card = document.createElement("button");
@@ -127,7 +196,9 @@ function refreshFinder(keepSelection = false) {
     matchCards.append(card);
   });
   selectMatch(matches, keepSelection && matches[selectedMatch] ? selectedMatch : 0);
-  document.getElementById("finder-empty").textContent = matches.length ? "" :
+  const count = scaleMode ? showMatchingScales(pitches) : matches.length;
+  document.getElementById("finder-empty").textContent = count ? "" :
+    scaleMode && pitches.length ? "No supported scale contains all these notes." :
     pitches.length ? "No chord match for these notes" : (pianoMode ? "Choose notes on the keyboard" : "Choose notes on the fretboard");
   document.getElementById("played").textContent = pitches.length ?
     "Notes · " + [...new Set(pitches.sort((a,b) => a-b).map(pitch => pitchNames[pitch % 12]))].join(" · ") : "";
@@ -137,15 +208,15 @@ function refreshFinder(keepSelection = false) {
   for (const button of controls.children) {
     const index = Number(button.dataset.string);
     const fret = Number(button.dataset.fret);
-    const active = frets[index] === fret;
+    const active = scaleMode ? scaleFrets[index].has(fret) : frets[index] === fret;
     button.setAttribute("aria-pressed", String(active));
     const pitch = (tuning[index] + fret) % 12;
     const open = tuning[index];
     const stringName = pitchNames[open % 12] + (Math.floor(open / 12) - 1);
-    const action = fret === 0 ? "open or mute" : "fret " + fret + ", " + pitchNames[pitch];
+    const action = fret === 0 ? (scaleMode ? "open string" : "open or mute") : "fret " + fret + ", " + pitchNames[pitch];
     button.setAttribute("aria-label", stringName + " string, " + action);
     button.firstChild.textContent = active ? pitchNames[(tuning[index] + fret) % 12] :
-      fret === 0 && frets[index] < 0 ? "×" : "";
+      !scaleMode && fret === 0 && frets[index] < 0 ? "×" : "";
   }
 }
 
@@ -157,7 +228,8 @@ function addRow(index) {
     button.dataset.fret = fret;
     button.append(document.createElement("span"));
     button.onclick = () => {
-      frets[index] = frets[index] === fret ? -1 : fret;
+      if (scaleMode) toggleNote(scaleFrets[index], fret);
+      else frets[index] = frets[index] === fret ? -1 : fret;
       refreshFinder();
     };
     button.tabIndex = fret === 0 ? 0 : -1;
@@ -165,7 +237,7 @@ function addRow(index) {
       const shifts = { ArrowRight: [0,1], ArrowLeft: [0,-1], ArrowUp: [1,0], ArrowDown: [-1,0] };
       const shift = shifts[event.key];
       if (!shift) return;
-      if (shift[1] && !event.shiftKey && !clearButton.disabled) return;
+      if (!scaleMode && shift[1] && !event.shiftKey && !clearButton.disabled) return;
       event.stopPropagation();
       event.preventDefault();
       const next = controls.querySelector(`[data-string="${index + shift[0]}"][data-fret="${fret + shift[1]}"]`);
@@ -207,7 +279,7 @@ function shiftShape(direction) {
 shiftLeft.onclick = () => shiftShape(-1);
 shiftRight.onclick = () => shiftShape(1);
 document.addEventListener("keydown", event => {
-  if (pianoMode || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || clearButton.disabled) return;
+  if (scaleMode || pianoMode || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || clearButton.disabled) return;
   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
   event.preventDefault();
   shiftShape(event.key === "ArrowLeft" ? -1 : 1);
@@ -226,12 +298,28 @@ for (const name of ["guitar", "piano"]) {
     document.getElementById("piano-input").hidden = !pianoMode;
     document.getElementById("finder-guitar").setAttribute("aria-pressed", String(!pianoMode));
     document.getElementById("finder-piano").setAttribute("aria-pressed", String(pianoMode));
-    clearButton.textContent = pianoMode ? "Clear keys" : "Clear fingering";
+    clearButton.textContent = scaleMode ? "Clear notes" : pianoMode ? "Clear keys" : "Clear fingering";
+    refreshFinder();
+  };
+}
+for (const kind of ["chord", "scale"]) {
+  document.getElementById("find-" + kind).onclick = () => {
+    scaleMode = kind === "scale";
+    document.getElementById("finder-title").textContent = scaleMode ? "Scale finder" : "Chord finder";
+    document.getElementById("finder-results-title").textContent = scaleMode ? "Possible scales" : "Possible chord names";
+    document.getElementById("find-chord").setAttribute("aria-pressed", String(!scaleMode));
+    document.getElementById("find-scale").setAttribute("aria-pressed", String(scaleMode));
+    for (const id of ["shift-controls","chord-fret-help","chord-key-help"])
+      document.getElementById(id).hidden = scaleMode;
+    for (const id of ["scale-fret-help","scale-key-help"]) document.getElementById(id).hidden = !scaleMode;
+    barreControls.hidden = scaleMode;
+    clearButton.textContent = scaleMode ? "Clear notes" : pianoMode ? "Clear keys" : "Clear fingering";
     refreshFinder();
   };
 }
 clearButton.onclick = () => {
-  if (pianoMode) pianoPitches.clear();
+  if (pianoMode) (scaleMode ? scaleKeys : pianoPitches).clear();
+  else if (scaleMode) scaleFrets.forEach(row => row.clear());
   else frets.fill(-1);
   refreshFinder();
 };

@@ -19,7 +19,7 @@ function prepareVoicings(chord) {
 // drive Scales and Progressions, so always leave those source objects intact.
 const chordChoices = new Map();
 
-function displayTypes(base) {
+function showTypeButtons(base, onChoose, preset = base) {
   const options = [base];
   for (const definition of catalog) {
     if (base.notes[0] + definition[0] === base.symbol) continue;
@@ -27,26 +27,34 @@ function displayTypes(base) {
     if (option) options.push(option);
   }
   byId("types").replaceChildren();
-  const choices = chordChoices.get(currentKey) ?? new Map();
+  // A borrowed preset remains selectable so a substitution can be undone.
+  if (!options.some(option => option.symbol === preset.symbol)) options.push(preset);
   for (const option of options) {
     const button = document.createElement("button");
     button.textContent = option.symbol;
     button.title = option.name;
-    button.onclick = () => {
-      if (option === base) choices.delete(base.symbol);
-      else choices.set(base.symbol, option);
-      if (choices.size) chordChoices.set(currentKey, choices);
-      else chordChoices.delete(currentKey);
-      selected = prepareVoicings(option);
-      render();
-    };
+    button.onclick = () => onChoose(option);
     byId("types").append(button);
   }
+}
+
+function displayTypes(base) {
+  const choices = chordChoices.get(currentKey) ?? new Map();
+  showTypeButtons(base, option => {
+    if (option === base) choices.delete(base.symbol);
+    else choices.set(base.symbol, option);
+    if (choices.size) chordChoices.set(currentKey, choices);
+    else chordChoices.delete(currentKey);
+    selected = prepareVoicings(option);
+    render();
+  });
   selected = prepareVoicings(choices.get(base.symbol) ?? base);
   render();
 }
 
 let chords = makeChords(0, "major");
+const keyRootLabels = ["C", "C♯ / D♭", "D", "D♯ / E♭", "E", "F",
+  "F♯ / G♭", "G", "G♯ / A♭", "A", "A♯ / B♭", "B"];
 let currentKey = "C major";
 const byId = id => document.getElementById(id);
 let selected = chords[0];
@@ -104,8 +112,8 @@ function pianoDiagram(pitches) {
   return whites + blacks;
 }
 
-function voicingCard(title, diagram, caption, hint, open) {
-  return `<details ${open ? "open" : ""}><summary>
+function voicingCard(title, diagram, caption, hint, open, extra = false) {
+  return `<details ${extra ? "data-extra hidden" : ""} ${open ? "open" : ""}><summary>
     <div class="card-head"><h3>${title}</h3><span class="plus" aria-hidden="true">+</span></div>
     <svg class="diagram" viewBox="0 0 270 155" role="img" aria-label="${title}, ${caption}">${diagram}</svg>
     <div class="caption">${caption}</div>
@@ -115,9 +123,9 @@ function voicingCard(title, diagram, caption, hint, open) {
 function renderVoicings(openCards) {
   const guitar = instrument === "guitar";
   const piano = guitar ? [] : pianoVoicings(selected);
-  const shapes = guitar && !tuning.every((pitch,i) => pitch === standardTuning[i])
-    ? searchShapes(pitchClass(selected.notes[0]), selected.notes.map(pitchClass), tuning)
-    : selected.shapes;
+  const standard = guitar && tuning.every((pitch, i) => pitch === standardTuning[i]);
+  const reviewed = standard && reviewedGuitarShapes[selected.symbol];
+  const shapes = guitar ? orderedGuitarShapes(selected, tuning) : [];
   byId("voicing-count").textContent = guitar ? shapes.length : piano.length;
   byId("tuning").textContent = guitar ? tuningName() + " · " + tuning.map(stringPitchName).join(" ") : "Piano · Keyboard";
   byId("legend").textContent = guitar
@@ -125,15 +133,20 @@ function renderVoicings(openCards) {
     : "Expand a card for hand placement and note names.";
   if (guitar) {
     if (!shapes.length) return "<p>No complete compact fingering found in this tuning.</p>";
-    return shapes.map((voicing, i) => {
+    const cards = shapes.map((voicing, i) => {
       const caption = voicing.frets.map(fret => fret < 0 ? "×" : fret).join(" · ");
       const sounding = voicing.frets.flatMap((fret, s) => fret < 0 ? [] : [pitchName(tuning[s] + fret)]);
       const bass = Math.min(...voicing.frets.flatMap((fret, s) => fret < 0 ? [] : [tuning[s] + fret]));
       const bassName = toneName(bass);
       const title = bassName === selected.notes[0] ? voicing.name : voicing.name + " · " + selected.symbol + "/" + bassName;
       return voicingCard(title, guitarDiagram(voicing), caption,
-        "Sounding notes: " + sounding.join(" · ") + ". Fingers: 1 index to 4 little.", openCards[i]);
-    }).join("");
+        "Sounding notes: " + sounding.join(" · ") + ". Fingers: 1 index to 4 little.", openCards[i], reviewed && i >= reviewed.main.length);
+    });
+    if (reviewed && shapes.length > reviewed.main.length) {
+      cards.splice(reviewed.main.length, 0,
+        `<button id="more-voicings" type="button" aria-expanded="false">More voicings (${shapes.length - reviewed.main.length})</button>`);
+    }
+    return cards.join("");
   }
   return piano.map(({ name, left, right }, i) => {
     const pitches = [...left, ...right];
@@ -170,6 +183,12 @@ function render(openCards = []) {
     button.setAttribute("aria-pressed", String(button.textContent === selected.symbol));
   }
   byId("cards").innerHTML = renderVoicings(openCards);
+  const more = byId("more-voicings");
+  if (more) more.onclick = () => {
+    const expand = more.getAttribute("aria-expanded") === "false";
+    more.setAttribute("aria-expanded", String(expand));
+    for (const card of byId("cards").querySelectorAll("[data-extra]")) card.hidden = !expand;
+  };
 }
 
 function setTileLabel(tile, chord, degree, position = "") {
@@ -199,11 +218,14 @@ function displayKey() {
 }
 for (const id of ["guitar", "piano"]) {
   byId(id).onclick = () => {
-    const expanded = Array.from(byId("cards").children, card => card.open);
+    const expanded = Array.from(byId("cards").children).filter(card => card.tagName === "DETAILS").map(card => card.open);
     instrument = id;
     byId("guitar-settings").hidden = id !== "guitar";
     render(expanded);
-    if (browse === "scales" && !byId("library").hidden) displayScale();
+    if (browse === "scales" && !byId("library").hidden) {
+      displayScale();
+      saveScreen("replaceState", "library");
+    }
   };
 }
 displayKey();
@@ -213,11 +235,8 @@ let mode = "major";
 let activePattern = null;
 let stepIndex = 0;
 let useVariation = false;
+const stepChoices = new Map();
 
-function alteredNote(note, change) {
-  const signs = ["♭♭", "♭", "", "♯", "♯♯"];
-  return note[0] + signs[2 + accidental(note) + change];
-}
 
 function variationChord(kind) {
   const dominant = kind === "dominant";
@@ -236,9 +255,24 @@ function variationChord(kind) {
     shapes: extendedShapes(root, "7", intervals.map(n => (root + n) % 12)) };
 }
 
-function selectStep(sequence, index) {
+function selectStep(steps, index) {
   stepIndex = index;
-  selected = prepareVoicings(sequence[index]);
+  const { preset, slot } = steps[index];
+  const base = chords.find(chord => chord.notes[0] === preset.notes[0]);
+  const tile = byId("sequence").children[index];
+  const position = "Step " + (index + 1) + ", ";
+  selected = prepareVoicings(steps[index].chord);
+  showTypeButtons(base, option => {
+    if (option.symbol === preset.symbol) stepChoices.delete(slot);
+    else stepChoices.set(slot, option.symbol.slice(base.notes[0].length));
+    steps[index].chord = option;
+    selected = prepareVoicings(option);
+    setTileLabel(tile, option, option.degree, position);
+    render();
+  }, preset);
+  byId("types-label").textContent = preset.notes.every(note =>
+    chords.some(chord => pitchClass(chord.notes[0]) === pitchClass(note)))
+    ? "Chord types in key" : "In-key alternatives and original variation";
   Array.from(byId("sequence").children).forEach((button, i) =>
     button.setAttribute("aria-pressed", String(i === index)));
   render();
@@ -255,12 +289,12 @@ function patternSequence(pattern) {
 }
 
 function showPattern() {
-  const sequence = patternSequence(activePattern);
+  const steps = patternSequence(activePattern).map((preset, slot) => ({ preset, slot }));
   byId("variation-panel").hidden = !activePattern.variation;
   if (activePattern.variation) {
     const alternative = variationChord(activePattern.variation);
     const dominant = activePattern.variation === "dominant";
-    if (useVariation) sequence.splice(2, dominant ? 1 : 0, alternative);
+    if (useVariation) steps.splice(2, dominant ? 1 : 0, { preset: alternative, slot: "variation" });
     byId("variation").textContent = "Variation · " + alternative.symbol;
     byId("variation").setAttribute("aria-pressed", String(useVariation));
     byId("variation-note").textContent = dominant
@@ -274,14 +308,24 @@ function showPattern() {
   byId("progression-list").hidden = true;
   byId("workbench").hidden = false;
   byId("sequence").replaceChildren();
-  sequence.forEach((chord, i) => {
-    const button = chordTile(chord, () => selectStep(sequence, i), "Step " + (i + 1) + ", ");
+  byId("types-label").hidden = false;
+  byId("types").hidden = false;
+  steps.forEach((step, i) => {
+    const { preset, slot } = step;
+    const base = chords.find(chord => chord.notes[0] === preset.notes[0]);
+    const definition = catalog.find(entry => entry[0] === stepChoices.get(slot));
+    const chord = definition ? chordTypeInKey(base, definition) ?? preset : preset;
+    step.chord = chord;
+    const button = chordTile(chord, () => selectStep(steps, i), "Step " + (i + 1) + ", ");
     byId("sequence").append(button);
   });
-  selectStep(sequence, stepIndex);
+  selectStep(steps, stepIndex);
 }
 
 function showPatterns() {
+  stepChoices.clear();
+  byId("types-label").hidden = true;
+  byId("types").hidden = true;
   activePattern = null;
   byId("progression-title").textContent = "Progressions in " + currentKey;
   byId("progression-list").hidden = false;
@@ -343,8 +387,13 @@ byId("clear-filters").onclick = () => {
   showPatterns();
 };
 
+let pendingListKey = null;
+function returnToCurrentList() {
+  pendingListKey = { root: selection.elements.root.value, mode };
+  history.back();
+}
 byId("all-progressions").onclick = () => {
-  if (globalThis.history?.state?.screen === "pattern") return history.back();
+  if (globalThis.history?.state?.screen === "pattern") return returnToCurrentList();
   showPatterns();
   byId("progression-title").focus();
 };
@@ -360,7 +409,7 @@ function updatePicker() {
   const values = selection.elements;
   const view = values.browse.value;
 
-  const keyName = scales[values.mode.value][values.root.value].split(" ")[0] + " " + values.mode.value;
+  const keyName = keyRootLabels[values.root.value] + " " + values.mode.value;
 
   byId("preview-key").textContent = keyName;
   byId("preview-notes").textContent = scales[values.mode.value][values.root.value].split(" ").join(" · ");
@@ -368,23 +417,31 @@ function updatePicker() {
   return true;
 }
 
-function showLibrary(open) {
+function showLibrary(open, focusHeading = true) {
+  if (!open) {
+    stepChoices.clear();
+    activePattern = null;
+    byId("key-settings").open = false;
+  }
   byId("key-label").textContent = browse === "scales" ? "Scale" : "Key";
   document.body.dataset.view = open ? browse : "picker";
   byId("picker").hidden = open;
   byId("library").hidden = !open;
-  byId(open ? "key" : "start-title").focus();
+  byId("key-settings").hidden = !open;
+  if (focusHeading) byId(open ? "key" : "start-title").focus();
 }
 
 selection.onchange = updatePicker;
-function openLibrary() {
+function openLibrary(inPlace = false) {
   const nextMode = selection.elements.mode.value;
   const nextBrowse = selection.elements.browse.value;
   const root = Number(selection.elements.root.value);
-  const nextKey = scales[nextMode][root].split(" ")[0] + " " + nextMode;
+  const nextKey = keyRootLabels[root] + " " + nextMode;
   const changedKey = nextKey !== currentKey;
   const changedBrowse = nextBrowse !== browse;
-  if (mode !== nextMode || changedBrowse) activePattern = null;
+  const degree = chords.findIndex(chord => chord.notes[0] === selected.notes[0]);
+  if (!inPlace || mode !== nextMode || changedBrowse) stepChoices.clear();
+  if (!inPlace || changedBrowse) activePattern = null;
   mode = nextMode;
   browse = nextBrowse;
   if (changedKey) {
@@ -392,10 +449,12 @@ function openLibrary() {
     currentKey = nextKey;
   }
   if (changedKey || changedBrowse) displayKey();
+  if (inPlace && browse === "chords" && degree > 0) displayTypes(chords[degree]);
   const isChords = browse === "chords";
   byId("chord-browser").hidden = !isChords;
   byId("progression-browser").hidden = browse !== "progressions";
   byId("scale-browser").hidden = browse !== "scales";
+  byId("types-label").textContent = "Chord types in key";
   byId("types-label").hidden = !isChords;
   byId("types").hidden = !isChords;
   byId("workbench").hidden = browse === "scales";
@@ -404,11 +463,67 @@ function openLibrary() {
     if (activePattern) showPattern();
     else showPatterns();
   }
-  showLibrary(true);
-  if (browse === "scales") displayScale(true);
+  updateKeyControls(root);
+  showLibrary(true, !inPlace);
+  if (browse === "scales") displayScale(true, inPlace);
+}
+
+// An in-place key selection replaces the current view without adding a Back step.
+function switchKey(field, value) {
+  if (selection.elements[field].value === value) return;
+  if (browse === "progressions" && field === "mode") return;
+  selection.elements[field].value = value;
+  updatePicker();
+  openLibrary(true);
+  saveScreen("replaceState", activePattern ? "pattern" : "library");
+}
+
+for (const [id, field, values] of [
+  ["key-roots", "root", keyRootLabels.map((_, i) => String(i))],
+  ["key-modes", "mode", ["major", "minor"]]
+]) {
+  for (const value of values) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.value = value;
+    button.textContent = field === "root" ? keyRootLabels[value] : (value === "major" ? "Major" : "Minor");
+    button.onclick = () => switchKey(field, value);
+    byId(id).append(button);
+  }
+}
+function updateKeyControls(root) {
+  byId("key-mode-group").hidden = browse === "progressions";
+  for (const button of byId("key-roots").children) {
+    button.setAttribute("aria-pressed", String(Number(button.value) === root));
+  }
+  for (const button of byId("key-modes").children)
+    button.setAttribute("aria-pressed", String(button.value === mode));
+  byId("key-summary").textContent = currentKey;
 }
 
 const filterIds = ["genre", "mood", "aesthetic"];
+
+let fromFinder = false;
+function openFinderScale() {
+  const params = new URLSearchParams(location.search);
+  const family = params.get("scale"), root = params.get("root");
+  const mode = params.get("mode"), device = params.get("instrument");
+  if (!supportsScaleMode(family, mode) || !/^(?:[0-9]|1[01])$/.test(root) ||
+      !["major","minor"].includes(mode) || !["guitar","piano"].includes(device)) return false;
+  selection.elements.root.value = root;
+  selection.elements.mode.value = mode;
+  selection.elements.browse.value = "scales";
+  instrument = device;
+  byId("guitar-settings").hidden = device === "piano";
+  updatePicker();
+  openLibrary();
+  scaleFamily = family;
+  fullFretboard = false;
+  displayScale(true, true);
+  fromFinder = true;
+  saveScreen("replaceState", "library");
+  return true;
+}
 
 function saveScreen(method, screen) {
   if (!globalThis.history) return;
@@ -418,12 +533,14 @@ function saveScreen(method, screen) {
     filters: filterIds.map(id => byId(id).value),
     pattern: screen === "pattern" ? activePattern.name : null,
     variation: useVariation, step: stepIndex,
+    fromFinder, scaleView: browse.value === "scales" ? { instrument, family: scaleFamily, fullFretboard, rangeIndex } : null,
     degree: chords.findIndex(chord => chord.notes[0] === selected.notes[0])
   }, "");
 }
 
 function restoreScreen(state) {
   if (state?.app !== "chord-prog") return;
+  fromFinder = Boolean(state.fromFinder);
   for (const id of ["root", "mode", "browse"]) selection.elements[id].value = state[id];
   updatePicker();
   if (state.screen === "picker") {
@@ -432,6 +549,15 @@ function restoreScreen(state) {
   }
   activePattern = null;
   openLibrary();
+  if (browse === "scales" && state.scaleView) {
+    instrument = state.scaleView.instrument;
+    byId("guitar-settings").hidden = instrument === "piano";
+    scaleFamily = state.scaleView.family ?? (state.scaleView.pentatonic ? "pentatonic" : "full");
+    fullFretboard = state.scaleView.fullFretboard;
+    if (positions[state.scaleView.rangeIndex]) rangeIndex = state.scaleView.rangeIndex;
+    render();
+    displayScale();
+  }
   if (browse === "chords" && chords[state.degree]) displayTypes(chords[state.degree]);
   if (browse !== "progressions") return;
   filterIds.forEach((id, i) => { byId(id).value = state.filters[i]; });
@@ -451,11 +577,15 @@ selection.onsubmit = event => {
   saveScreen("replaceState", "picker");
   openLibrary();
   saveScreen("pushState", "library");
-  if (browse === "progressions" && activePattern) saveScreen("pushState", "pattern");
 };
 byId("home").onclick = byId("back").onclick = () => {
   const screen = globalThis.history?.state?.screen;
-  if (screen === "pattern") history.go(-2);
+  if (fromFinder && screen === "library") {
+    fromFinder = false;
+    showLibrary(false);
+    history.replaceState(null, "", location.pathname);
+    saveScreen("replaceState", "picker");
+  } else if (screen === "pattern") history.go(-2);
   else if (screen === "library") history.back();
   else showLibrary(false);
 };
@@ -470,11 +600,18 @@ byId("back").textContent = "← Key selection";
 byId("all-progressions").textContent = "← All progressions";
 if (globalThis.history) {
   if (history.state?.app === "chord-prog") restoreScreen(history.state);
-  else saveScreen("replaceState", "picker");
-  window.addEventListener("popstate", event => restoreScreen(event.state));
+  else if (!globalThis.location?.search || !openFinderScale()) saveScreen("replaceState", "picker");
+  window.addEventListener("popstate", event => {
+    const target = pendingListKey;
+    pendingListKey = null;
+    if (target && event.state?.screen === "library") {
+      restoreScreen({ ...event.state, ...target });
+      saveScreen("replaceState", "library");
+    } else restoreScreen(event.state);
+  });
   // Update the current entry for inline edits without adding Back steps.
   byId("library").addEventListener("click", event => {
-    if (event.target.closest("#tiles, #sequence, #variation, #clear-filters"))
+    if (event.target.closest("#tiles, #sequence, #variation, #clear-filters, #scale-browser button"))
       saveScreen("replaceState", history.state.screen);
   });
   byId("filters").addEventListener("change", () => saveScreen("replaceState", "library"));
