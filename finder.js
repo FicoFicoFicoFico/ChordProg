@@ -290,16 +290,20 @@ spelling.onclick = () => {
   spelling.textContent = pitchNames === flatNames ? "Note names: Flats ♭" : "Note names: Sharps ♯";
   refreshFinder(true);
 };
+function showFinderInstrument(name) {
+  pianoMode = name === "piano";
+  document.getElementById("guitar-settings").hidden = pianoMode;
+  document.getElementById("guitar-input").hidden = pianoMode;
+  document.getElementById("piano-input").hidden = !pianoMode;
+  document.getElementById("finder-guitar").setAttribute("aria-pressed", String(!pianoMode));
+  document.getElementById("finder-piano").setAttribute("aria-pressed", String(pianoMode));
+  clearButton.textContent = scaleMode ? "Clear notes" : pianoMode ? "Clear keys" : "Clear fingering";
+  refreshFinder();
+}
 for (const name of ["guitar", "piano"]) {
   document.getElementById("finder-" + name).onclick = () => {
-    pianoMode = name === "piano";
-    document.getElementById("guitar-settings").hidden = pianoMode;
-    document.getElementById("guitar-input").hidden = pianoMode;
-    document.getElementById("piano-input").hidden = !pianoMode;
-    document.getElementById("finder-guitar").setAttribute("aria-pressed", String(!pianoMode));
-    document.getElementById("finder-piano").setAttribute("aria-pressed", String(pianoMode));
-    clearButton.textContent = scaleMode ? "Clear notes" : pianoMode ? "Clear keys" : "Clear fingering";
-    refreshFinder();
+    rememberInstrument(name);
+    showFinderInstrument(name);
   };
 }
 for (const kind of ["chord", "scale"]) {
@@ -323,6 +327,7 @@ clearButton.onclick = () => {
   else frets.fill(-1);
   refreshFinder();
 };
-refreshFinder();
+showFinderInstrument(storedInstrument());
+syncInstrumentOnReturn(showFinderInstrument);
 
 setupTuningEditor(() => { drawFinderNeck(); refreshFinder(); });

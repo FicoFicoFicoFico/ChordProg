@@ -58,7 +58,8 @@ const keyRootLabels = ["C", "C♯ / D♭", "D", "D♯ / E♭", "E", "F",
 let currentKey = "C major";
 const byId = id => document.getElementById(id);
 let selected = chords[0];
-let instrument = "guitar";
+let instrument = storedInstrument();
+byId("guitar-settings").hidden = instrument === "piano";
 let browse = "chords";
 
 function toneName(midi) {
@@ -333,18 +334,24 @@ function displayKey() {
   }
   displayTypes(chords[0]);
 }
+function switchInstrument(id) {
+  if (instrument === id) return;
+  const expanded = Array.from(byId("cards").querySelectorAll("details"), card => card.open);
+  instrument = id;
+  byId("guitar-settings").hidden = id !== "guitar";
+  render(expanded);
+  if (browse === "scales" && !byId("library").hidden) {
+    displayScale();
+    saveScreen("replaceState", "library");
+  }
+}
 for (const id of ["guitar", "piano"]) {
   byId(id).onclick = () => {
-    const expanded = Array.from(byId("cards").querySelectorAll("details")).map(card => card.open);
-    instrument = id;
-    byId("guitar-settings").hidden = id !== "guitar";
-    render(expanded);
-    if (browse === "scales" && !byId("library").hidden) {
-      displayScale();
-      saveScreen("replaceState", "library");
-    }
+    rememberInstrument(id);
+    switchInstrument(id);
   };
 }
+syncInstrumentOnReturn(switchInstrument);
 displayKey();
 
 let mode = "major";
@@ -630,6 +637,7 @@ function openFinderScale() {
   selection.elements.mode.value = mode;
   selection.elements.browse.value = "scales";
   instrument = device;
+  rememberInstrument(device);
   byId("guitar-settings").hidden = device === "piano";
   updatePicker();
   openLibrary();
@@ -666,7 +674,7 @@ function restoreScreen(state) {
   activePattern = null;
   openLibrary();
   if (browse === "scales" && state.scaleView) {
-    instrument = state.scaleView.instrument;
+    instrument = storedInstrument(state.scaleView.instrument ?? instrument);
     byId("guitar-settings").hidden = instrument === "piano";
     scaleFamily = state.scaleView.family ?? (state.scaleView.pentatonic ? "pentatonic" : "full");
     fullFretboard = state.scaleView.fullFretboard;

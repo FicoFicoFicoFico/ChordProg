@@ -430,6 +430,26 @@ const guitarPresets = {
   "Open G": [38,43,50,55,59,62],
   "Open D": [38,45,50,54,57,62]
 };
+const instrumentStorageKey = "chord.exec.instrument";
+function storedInstrument(fallback = "guitar") {
+  try {
+    const saved = globalThis.localStorage?.getItem(instrumentStorageKey);
+    if (saved === "piano" || saved === "guitar") return saved;
+  } catch { /* Storage may be disabled. */ }
+  return fallback;
+}
+function rememberInstrument(value) {
+  try { globalThis.localStorage?.setItem(instrumentStorageKey, value); } catch {}
+}
+function syncInstrumentOnReturn(apply) {
+  globalThis.addEventListener?.("pageshow", event => {
+    if (event.persisted) apply(storedInstrument());
+  });
+  globalThis.addEventListener?.("storage", event => {
+    if (event.key === instrumentStorageKey || event.key === null) apply(storedInstrument());
+  });
+}
+
 const tuningStorageKey = "chord-prog.guitar-tuning.v1";
 const tuningNoteNames = ["C","C♯","D","E♭","E","F","F♯","G","A♭","A","B♭","B"];
 function validTuning(value) {

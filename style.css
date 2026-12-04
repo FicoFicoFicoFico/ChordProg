@@ -630,3 +630,57 @@ header .switch { margin-left: 0; }
 .scale-result-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 10px; }
 .scale-result-grid .scale-match { container-type: inline-size; }
 .scale-match .mode-note-row { font-size: clamp(.875rem, 5.4cqi, 1.125rem); text-wrap: balance; }
+
+/* Instrument selector: each icon retains a full-size tap target. */
+header .switch[role="group"] {
+  --thumb-fill: #343437;
+  --thumb-edge: #ededed;
+  --thumb-ink: #fff;
+  display: grid;
+  grid-template-columns: repeat(2, 44px);
+  position: relative;
+  isolation: isolate;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--panel);
+}
+header:has(.theme-picker[data-selected="aero"]) .switch {
+  --thumb-fill: linear-gradient(#d5faff, #70c4e7 52%, #48a6cb);
+  --thumb-edge: #c8f6ff;
+  --thumb-ink: #073345;
+}
+header:has(.theme-picker[data-selected="programming"]) .switch {
+  --thumb-fill: #09200f;
+  --thumb-edge: #64ff69;
+  --thumb-ink: #a4ff99;
+}
+header .switch::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 42px;
+  box-sizing: border-box;
+  background: var(--thumb-fill);
+  border: 2px solid var(--thumb-edge);
+  border-radius: 50%;
+  pointer-events: none;
+}
+header .switch:has(button:last-child[aria-pressed="true"])::before { transform: translateX(44px); }
+header .switch[role="group"] button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--muted);
+  background: transparent;
+  box-shadow: none;
+}
+header .switch[role="group"] button[aria-pressed="true"] { color: var(--thumb-ink); }
+header .switch svg { width: 24px; height: 24px; pointer-events: none; }
+header .switch button:last-child svg { width: 27px; }
+@media (prefers-reduced-motion: no-preference) {
+  header .switch::before { transition: transform 160ms ease-out; }
+}
