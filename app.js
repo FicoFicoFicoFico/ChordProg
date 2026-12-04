@@ -59,6 +59,7 @@ let currentKey = "C major";
 const byId = id => document.getElementById(id);
 let selected = chords[0];
 let instrument = "guitar";
+let browse = "chords";
 
 function toneName(midi) {
   return selected.notes.find(note => pitchClass(note) === midi % 12);
@@ -112,12 +113,127 @@ function pianoDiagram(pitches) {
   return whites + blacks;
 }
 
-function voicingCard(title, diagram, caption, hint, open, extra = false) {
-  return `<details ${extra ? "data-extra hidden" : ""} ${open ? "open" : ""}><summary>
-    <div class="card-head"><h3>${title}</h3><span class="plus" aria-hidden="true">+</span></div>
+let voicingAudio;
+let soundingOutput;
+let playbackRequest = 0;
+
+// Excite a short string delay with a pick, then damp the high harmonics on each pass.
+function pluckedString(audio, frequency, duration) {
+  const rate = audio.sampleRate;
+  const period = Math.max(2, rate / frequency - .5);
+  const buffer = audio.createBuffer(1, Math.ceil(rate * duration), rate);
+  const samples = buffer.getChannelData(0);
+  const lag = Math.floor(period);
+  const fraction = period - lag;
+  let previous = 0;
+  let noise = 0;
+  for (let i = 0; i <= lag && i < samples.length; i++) {
+    noise = .35 * noise + .65 * (2 * Math.random() - 1);
+    samples[i] = .45 * Math.sin(2 * Math.PI * i / period) + .55 * noise;
+  }
+  for (let i = lag + 1; i < samples.length; i++) {
+    const delayed = samples[i - lag] * (1 - fraction) + samples[i - lag - 1] * fraction;
+    samples[i] = .499 * (previous + delayed);
+    previous = delayed;
+  }
+  const source = audio.createBufferSource();
+  source.buffer = buffer;
+  return source;
+}
+
+const playbackStyles = {
+  original: { attack: .006, sustain: .64, tail: 1.65, layers: [["triangle", 0, 0, 1]] },
+  aero: { attack: .055, sustain: .77, tail: 2.45,
+    layers: [["sine", 0, 0, .85], ["triangle", 7, .018, .28], ["sine", 1200, .07, .22]] },
+  programming: { attack: .004, sustain: .46, tail: .95, layers: [["square", 0, 0, .67]] }
+};
+
+function canPlayVoicing() {
+  return browse === "chords" || (browse === "progressions" && Boolean(activePattern));
+}
+
+byId("cards").addEventListener("click", async event => {
+  const button = event.target.closest("button[data-pitches]");
+  if (!button || !canPlayVoicing()) return;
+  const request = ++playbackRequest;
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    voicingAudio ??= new Audio();
+    if (voicingAudio.state !== "running") await voicingAudio.resume();
+    if (request !== playbackRequest || !button.isConnected || button.closest("[hidden]") ||
+        byId("library").hidden || !canPlayVoicing()) return;
+    const pitches = button.dataset.pitches.split(",").map(Number);
+    const now = voicingAudio.currentTime;
+    if (soundingOutput) soundingOutput.gain.setTargetAtTime(0, now, .012);
+    const output = voicingAudio.createGain();
+    output.gain.value = .38 / pitches.length;
+    output.connect(voicingAudio.destination);
+    soundingOutput = output;
+    const theme = byId("theme-picker").dataset.selected || "original";
+    const style = playbackStyles[theme] || playbackStyles.original;
+    const piano = instrument === "piano";
+    const pluck = style === playbackStyles.original && !piano;
+    const duration = style.tail + (piano ? .35 : 0);
+    const layers = piano ? [...style.layers, ["sine", -4, .005, .25]] : style.layers;
+    let remaining = pitches.length * layers.length;
+    pitches.forEach((midi, i) => {
+      const start = now + i * (piano ? .005 : .040);
+      const frequency = 440 * 2 ** ((midi - 69) / 12);
+      const envelope = voicingAudio.createGain();
+      const gain = envelope.gain;
+      gain.setValueAtTime(0, start);
+      gain.linearRampToValueAtTime(1, start + style.attack);
+      gain.exponentialRampToValueAtTime(style.sustain, start + .20);
+      if (style === playbackStyles.programming) {
+        // Short, stepped chip envelope with a smooth final release.
+        gain.setValueAtTime(.32, start + .34);
+        gain.setValueAtTime(.20, start + .48);
+        gain.setValueAtTime(.11, start + .64);
+      }
+      gain.exponentialRampToValueAtTime(.001, start + duration);
+      envelope.connect(output);
+      let liveLayers = layers.length;
+      for (const [wave, cents, delay, volume] of layers) {
+        const source = pluck ? pluckedString(voicingAudio, frequency, duration) : voicingAudio.createOscillator();
+        if (!pluck) {
+          source.type = wave;
+          source.frequency.value = frequency;
+          source.detune.value = cents;
+        }
+        const level = voicingAudio.createGain();
+        level.gain.value = volume;
+        source.connect(level);
+        level.connect(envelope);
+        source.onended = () => {
+          source.disconnect();
+          level.disconnect();
+          if (--liveLayers === 0) envelope.disconnect();
+          if (--remaining === 0) {
+            output.disconnect();
+            if (soundingOutput === output) soundingOutput = null;
+          }
+        };
+        source.start(start + delay);
+        source.stop(start + duration);
+      }
+    });
+  } catch {
+    button.textContent = "Audio unavailable";
+  }
+});
+
+function voicingCard(title, diagram, caption, hint, pitches, open, extra = false) {
+  const playable = canPlayVoicing();
+  const visibility = extra ? "data-extra hidden" : "";
+  const details = `<details ${playable ? "" : visibility} ${open ? "open" : ""}><summary>
+    <div class="card-head"><h3>${title}</h3></div>
     <svg class="diagram" viewBox="0 0 270 155" role="img" aria-label="${title}, ${caption}">${diagram}</svg>
     <div class="caption">${caption}</div>
     </summary><p class="hint">${hint}</p></details>`;
+  if (!playable) return details;
+  return `<div class="playable-card" ${visibility}>${details}
+    <button class="play-voicing" type="button" data-pitches="${pitches.join(",")}" aria-label="Play voicing: ${title}">▶ Play</button>
+    </div>`;
 }
 
 function renderVoicings(openCards) {
@@ -135,12 +251,13 @@ function renderVoicings(openCards) {
     if (!shapes.length) return "<p>No complete compact fingering found in this tuning.</p>";
     const cards = shapes.map((voicing, i) => {
       const caption = voicing.frets.map(fret => fret < 0 ? "×" : fret).join(" · ");
-      const sounding = voicing.frets.flatMap((fret, s) => fret < 0 ? [] : [pitchName(tuning[s] + fret)]);
-      const bass = Math.min(...voicing.frets.flatMap((fret, s) => fret < 0 ? [] : [tuning[s] + fret]));
+      const pitches = voicing.frets.flatMap((fret, s) => fret < 0 ? [] : [tuning[s] + fret]);
+      const sounding = pitches.map(pitch => pitchName(pitch));
+      const bass = Math.min(...pitches);
       const bassName = toneName(bass);
       const title = bassName === selected.notes[0] ? voicing.name : voicing.name + " · " + selected.symbol + "/" + bassName;
       return voicingCard(title, guitarDiagram(voicing), caption,
-        "Sounding notes: " + sounding.join(" · ") + ". Fingers: 1 index to 4 little.", openCards[i], reviewed && i >= reviewed.main.length);
+        "Sounding notes: " + sounding.join(" · ") + ". Fingers: 1 index to 4 little.", pitches, openCards[i], reviewed && i >= reviewed.main.length);
     });
     if (reviewed && shapes.length > reviewed.main.length) {
       cards.splice(reviewed.main.length, 0,
@@ -162,7 +279,7 @@ function renderVoicings(openCards) {
       };
       hint += ". Suggested fingering: " + fingering[right.length][i];
     }
-    return voicingCard(name, pianoDiagram(pitches), noteList(pitches), hint, openCards[i]);
+    return voicingCard(name, pianoDiagram(pitches), noteList(pitches), hint, pitches, openCards[i]);
   }).join("");
 }
 
@@ -218,7 +335,7 @@ function displayKey() {
 }
 for (const id of ["guitar", "piano"]) {
   byId(id).onclick = () => {
-    const expanded = Array.from(byId("cards").children).filter(card => card.tagName === "DETAILS").map(card => card.open);
+    const expanded = Array.from(byId("cards").querySelectorAll("details")).map(card => card.open);
     instrument = id;
     byId("guitar-settings").hidden = id !== "guitar";
     render(expanded);
@@ -230,7 +347,6 @@ for (const id of ["guitar", "piano"]) {
 }
 displayKey();
 
-let browse = "chords";
 let mode = "major";
 let activePattern = null;
 let stepIndex = 0;

@@ -156,7 +156,7 @@ details[open] .finger { display: inline; }
   vertical-align: middle;
 }
 @media (min-width: 1150px) {
-  #cards:has(details:nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #cards:has(> :is(details, .playable-card):nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 .types-label { margin-top: 24px; font-size: 15px; }
@@ -260,7 +260,7 @@ header { background: linear-gradient(180deg, #393939, var(--bg)); border-bottom:
   #picker:not([hidden]), #library:not([hidden]) {
     animation: workspace-enter 180ms ease-out;
   }
-  #progression-list:not([hidden]), #sequence:not(:empty), #cards > details,
+  #progression-list:not([hidden]), #sequence:not(:empty), #cards > :is(details, .playable-card),
   #scale-map > svg, details[open] .hint {
     animation: content-enter 140ms ease-out;
   }
@@ -398,9 +398,12 @@ a.brand { text-decoration: none; color: inherit; }
 #tuning-summary, #key-summary { color: var(--muted); font-size: 13px; font-weight: 400; }
 #tuning-editor { padding: 4px 14px 14px; display: grid; grid-template-columns: minmax(180px, 24%) minmax(0, 1fr); align-items: start; gap: 14px; }
 .tuning-presets { display: flex; flex-wrap: wrap; gap: 6px; }
-:is(#tuning-editor, #key-controls) button { min-height: 36px; border: 1px solid var(--edge); border-radius: 8px; background: var(--surface-light), var(--panel); color: var(--text); font: inherit; font-weight: 650; }
+:is(#tuning-editor, #key-controls) button, .play-voicing { min-height: 36px; border: 1px solid var(--edge); border-radius: 8px; background: var(--surface-light), var(--panel); color: var(--text); font: inherit; font-weight: 650; }
 #tuning-editor .tuning-presets button, #key-controls .key-buttons button { padding: 4px 10px; font-size: 14px; }
-:is(#tuning-editor, #key-controls) button:hover:enabled { border-color: var(--accent); }
+.playable-card { position: relative; min-width: 0; }
+.playable-card .card-head { min-height: 44px; padding-inline-end: 4.65rem; }
+.play-voicing { position: absolute; inset-block-start: 18px; inset-inline-end: 12px; width: 4.4rem; min-height: 44px; padding: 4px; font-size: 14px; border-radius: min(8px, var(--sidebar-radius, 8px)); }
+:is(#tuning-editor, #key-controls) button:hover:enabled, .play-voicing:hover:enabled { border-color: var(--accent); }
 :is(#tuning-editor, #key-controls) [aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
 .string-settings { display: grid; grid-template-columns: repeat(auto-fit,minmax(115px,1fr)); gap: 8px; }
 .string-stepper { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px; text-align: center; }
